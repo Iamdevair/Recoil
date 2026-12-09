@@ -28,7 +28,7 @@ const WalletContext = createContext<WalletContextValue>({
   refreshBalances: async () => {},
 });
 
-const DISCONNECT_KEY = "arcgate_wallet_disconnected";
+const DISCONNECT_KEY = "recoil_wallet_disconnected";
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [walletAddress, setWalletAddress] = useState<`0x${string}` | null>(null);

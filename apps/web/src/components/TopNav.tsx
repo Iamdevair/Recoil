@@ -12,7 +12,7 @@ import {
   Sparkles,
   Wallet,
 } from "lucide-react";
-import { formatUsdc } from "@arcgate/shared";
+import { formatUsdc } from "@recoil/shared";
 import { CIRCLE_FAUCET_URL } from "@/lib/arc";
 import { useWallet } from "./WalletProvider";
 
@@ -72,7 +72,7 @@ export function TopNav() {
             <Sparkles className="h-4 w-4" />
           </div>
           <span className="font-display text-lg font-bold tracking-tight text-slate-900">
-            ArcGate
+            Recoil
           </span>
         </Link>
 

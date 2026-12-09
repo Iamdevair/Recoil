@@ -19,12 +19,12 @@ import {
   Wallet,
 } from "lucide-react";
 import {
-  ARCGATE_TREASURY_ADDRESS,
+  RECOIL_TREASURY_ADDRESS,
   formatUsdc,
   parseUsdc,
   type EndpointRecord,
   type PreflightResult,
-} from "@arcgate/shared";
+} from "@recoil/shared";
 import { MirrorCard } from "@/components/MirrorCard";
 import { TopNav } from "@/components/TopNav";
 import { useWallet } from "@/components/WalletProvider";
@@ -46,7 +46,7 @@ export default function CreateLinkPage() {
   const [priceUsd, setPriceUsd] = useState("0.01");
   const [useExistingKey, setUseExistingKey] = useState(false);
   const [keyInUrl, setKeyInUrl] = useState(false);
-  const [authHeader, setAuthHeader] = useState("x-arcgate-secret");
+  const [authHeader, setAuthHeader] = useState("x-recoil-secret");
   const [authSecret, setAuthSecret] = useState("");
   const [sampleInput, setSampleInput] = useState("");
   const [discovering, setDiscovering] = useState(false);
@@ -71,13 +71,13 @@ export default function CreateLinkPage() {
     label: string;
     detail: string;
   } | null>(null);
-  const [arcGateTestResult, setArcGateTestResult] = useState<{
+  const [recoilTestResult, setRecoilTestResult] = useState<{
     status: number;
     cost: string;
     summaryFields: Array<[string, string]>;
   } | null>(null);
   const [testingDirect, setTestingDirect] = useState(false);
-  const [testingArcGate, setTestingArcGate] = useState(false);
+  const [testingRecoil, setTestingRecoil] = useState(false);
 
   const refreshData = useCallback(async () => {
     try {
@@ -121,7 +121,7 @@ export default function CreateLinkPage() {
     setPreflight(null);
     setFeedback(null);
     setDirectTestResult(null);
-    setArcGateTestResult(null);
+    setRecoilTestResult(null);
   }, [walletAddress]);
 
   useEffect(() => {
@@ -180,7 +180,7 @@ export default function CreateLinkPage() {
     setFeedback(null);
     setGeneratedSecret(null);
     setDirectTestResult(null);
-    setArcGateTestResult(null);
+    setRecoilTestResult(null);
 
     try {
       const slug = slugify(name);
@@ -191,7 +191,7 @@ export default function CreateLinkPage() {
         body: JSON.stringify({
           slug,
           name: name.trim(),
-          creator: walletAddress ?? ARCGATE_TREASURY_ADDRESS,
+          creator: walletAddress ?? RECOIL_TREASURY_ADDRESS,
           originUrl: originUrl.trim(),
           method,
           pricePerCallUsdc: priceRaw,
@@ -241,16 +241,16 @@ export default function CreateLinkPage() {
         } catch (walletErr) {
           setFeedback(
             walletErr instanceof Error
-              ? `Link is live on ArcGate! (On-chain step skipped: ${walletErr.message.slice(0, 75)})`
-              : "Link is live on ArcGate!"
+              ? `Link is live on Recoil! (On-chain step skipped: ${walletErr.message.slice(0, 75)})`
+              : "Link is live on Recoil!"
           );
         }
       } else if (walletAddress && usdcBalance === 0n) {
         setFeedback(
-          "Link is live on ArcGate! Claim free Arc Testnet USDC from 'Get Testnet USDC' above to also register it on-chain."
+          "Link is live on Recoil! Claim free Arc Testnet USDC from 'Get Testnet USDC' above to also register it on-chain."
         );
       } else {
-        setFeedback("Your new ArcGate paid link is live and ready to test!");
+        setFeedback("Your new Recoil paid link is live and ready to test!");
       }
 
       await refreshData();
@@ -261,7 +261,7 @@ export default function CreateLinkPage() {
     }
   }
 
-  async function testWithoutArcGate() {
+  async function testWithoutRecoil() {
     setTestingDirect(true);
     try {
       const target = generatedEndpoint?.originUrl ?? originUrl;
@@ -270,7 +270,7 @@ export default function CreateLinkPage() {
         setDirectTestResult({
           status: res.status,
           label: "Blocked — Direct access denied",
-          detail: "Good! Nobody can bypass ArcGate and grab your data for free.",
+          detail: "Good! Nobody can bypass Recoil and grab your data for free.",
         });
       } else if (res.ok) {
         setDirectTestResult({
@@ -296,9 +296,9 @@ export default function CreateLinkPage() {
     }
   }
 
-  async function testWithArcGate() {
+  async function testWithRecoil() {
     if (!generatedEndpoint) return;
-    setTestingArcGate(true);
+    setTestingRecoil(true);
     try {
       const sessRes = await fetch(`${GATEWAY_URL}/api/sessions`, {
         method: "POST",
@@ -336,15 +336,15 @@ export default function CreateLinkPage() {
           ]);
         }
       }
-      setArcGateTestResult({
+      setRecoilTestResult({
         status: callRes.status,
-        cost: formatUsdc(callRes.headers.get("x-arcgate-cost-usdc") ?? "0"),
+        cost: formatUsdc(callRes.headers.get("x-recoil-cost-usdc") ?? "0"),
         summaryFields,
       });
     } catch {
       setFeedback("Could not test link — make sure the local gateway is running.");
     } finally {
-      setTestingArcGate(false);
+      setTestingRecoil(false);
     }
   }
 
@@ -574,7 +574,7 @@ export default function CreateLinkPage() {
                           <input
                             value={authHeader}
                             onChange={(e) => setAuthHeader(e.target.value)}
-                            placeholder="Header (e.g. x-arcgate-secret)"
+                            placeholder="Header (e.g. x-recoil-secret)"
                             className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
                           />
                           <input
@@ -588,7 +588,7 @@ export default function CreateLinkPage() {
                         </div>
                       ) : (
                         <p className="text-[11px] text-slate-500">
-                          Your private URL key will be hidden behind your ArcGate link.
+                          Your private URL key will be hidden behind your Recoil link.
                         </p>
                       )}
                     </div>
@@ -706,8 +706,8 @@ export default function CreateLinkPage() {
                     Your Private Lock Key (Add to your backend)
                   </div>
                   <p className="mt-1 text-blue-800/80">
-                    Check for header <code>x-arcgate-secret</code> matching this key so only
-                    paid ArcGate requests can enter:
+                    Check for header <code>x-recoil-secret</code> matching this key so only
+                    paid Recoil requests can enter:
                   </p>
                   <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 font-mono text-[11px] text-slate-800">
                     <span className="truncate">{generatedSecret}</span>
@@ -751,13 +751,13 @@ export default function CreateLinkPage() {
 
           {/* RIGHT COLUMN (7 cols): Generated Link + Live Before/After Test Stage */}
           <div className="space-y-6 lg:col-span-7">
-            {/* Generated ArcGate Link Hero Card */}
+            {/* Generated Recoil Link Hero Card */}
             <MirrorCard tilt className="p-7" glowColor="rgba(6, 182, 212, 0.16)">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                    Your ArcGate Paid Link
+                    Your Recoil Paid Link
                   </span>
                   <h2 className="mt-2 font-display text-2xl font-bold text-slate-900">
                     {generatedEndpoint?.name ?? "No links created yet"}
@@ -790,7 +790,7 @@ export default function CreateLinkPage() {
                 </div>
               ) : (
                 <p className="mt-4 text-sm text-slate-500">
-                  Add your API link on the left to generate your personal paid ArcGate link.
+                  Add your API link on the left to generate your personal paid Recoil link.
                 </p>
               )}
             </MirrorCard>
@@ -798,22 +798,22 @@ export default function CreateLinkPage() {
             {/* Interactive Side-by-Side Test Stage */}
             <MirrorCard className="p-7">
               <h3 className="font-display text-xl font-bold text-slate-900">
-                Test Your Link: Without vs. With ArcGate
+                Test Your Link: Without vs. With Recoil
               </h3>
               <p className="mt-1 text-sm text-slate-500">
-                Compare calling your original link directly vs. calling your new ArcGate link.
+                Compare calling your original link directly vs. calling your new Recoil link.
               </p>
 
               <div className="mt-6 grid gap-5 md:grid-cols-2">
-                {/* WITHOUT ArcGate */}
+                {/* WITHOUT Recoil */}
                 <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white/90 p-5">
                   <div>
                     <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
                       <Lock className="h-4 w-4 text-rose-500" />
-                      1. Without ArcGate
+                      1. Without Recoil
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      Calls your original link directly without going through ArcGate.
+                      Calls your original link directly without going through Recoil.
                     </p>
                     {directTestResult && (
                       <div className="animate-pop mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
@@ -827,7 +827,7 @@ export default function CreateLinkPage() {
                   <button
                     type="button"
                     disabled={testingDirect || (!generatedEndpoint && !originUrl)}
-                    onClick={testWithoutArcGate}
+                    onClick={testWithoutRecoil}
                     className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-100 disabled:opacity-45"
                   >
                     <Play className="h-3.5 w-3.5" />
@@ -835,32 +835,32 @@ export default function CreateLinkPage() {
                   </button>
                 </div>
 
-                {/* WITH ArcGate */}
+                {/* WITH Recoil */}
                 <div className="flex flex-col justify-between rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50/80 to-cyan-50/50 p-5">
                   <div>
                     <div className="flex items-center gap-2 text-sm font-bold text-blue-950">
                       <Coins className="h-4 w-4 text-blue-600" />
-                      2. With Your ArcGate Link
+                      2. With Your Recoil Link
                     </div>
                     <p className="mt-1 text-xs text-slate-600">
                       Verifies payment, unlocks your link, and delivers live data.
                     </p>
-                    {arcGateTestResult && (
+                    {recoilTestResult && (
                       <div className="animate-pop mt-4 rounded-xl border border-blue-200 bg-white p-3.5 text-xs shadow-2xs">
                         <div className="flex items-center justify-between font-semibold text-emerald-700">
                           <span className="inline-flex items-center gap-1">
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            {arcGateTestResult.status >= 200 && arcGateTestResult.status < 300
-                              ? `Paid $${arcGateTestResult.cost}`
-                              : `Error ${arcGateTestResult.status} ($0.00)`}
+                            {recoilTestResult.status >= 200 && recoilTestResult.status < 300
+                              ? `Paid $${recoilTestResult.cost}`
+                              : `Error ${recoilTestResult.status} ($0.00)`}
                           </span>
                           <span className="font-mono text-slate-400">
-                            HTTP {arcGateTestResult.status}
+                            HTTP {recoilTestResult.status}
                           </span>
                         </div>
-                        {arcGateTestResult.summaryFields.length > 0 && (
+                        {recoilTestResult.summaryFields.length > 0 && (
                           <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-                            {arcGateTestResult.summaryFields.map(([k, v]) => (
+                            {recoilTestResult.summaryFields.map(([k, v]) => (
                               <div
                                 key={k}
                                 className="truncate rounded-lg bg-slate-50 px-2 py-1.5"
@@ -878,12 +878,12 @@ export default function CreateLinkPage() {
                   </div>
                   <button
                     type="button"
-                    disabled={testingArcGate || !generatedEndpoint}
-                    onClick={testWithArcGate}
+                    disabled={testingRecoil || !generatedEndpoint}
+                    onClick={testWithRecoil}
                     className="btn-prism mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold disabled:opacity-45"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    {testingArcGate ? "Calling..." : "Test With ArcGate Link"}
+                    {testingRecoil ? "Calling..." : "Test With Recoil Link"}
                   </button>
                 </div>
               </div>
@@ -909,7 +909,7 @@ export default function CreateLinkPage() {
                       onClick={() => {
                         setGeneratedEndpoint(ep);
                         setDirectTestResult(null);
-                        setArcGateTestResult(null);
+                        setRecoilTestResult(null);
                       }}
                       className={`rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 ${
                         generatedEndpoint?.slug === ep.slug

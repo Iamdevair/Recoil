@@ -2,19 +2,19 @@ import { createHmac, randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { keccak256, toBytes } from "viem";
 import {
-  ARCGATE_VAULT_ADDRESS,
+  RECOIL_VAULT_ADDRESS,
   ARC_TESTNET_CHAIN_ID,
   ARC_TESTNET_USDC_ADDRESS,
-  verifyArcGateJwt,
+  verifyRecoilJwt,
   type CallReceipt,
   type EndpointRecord,
   type X402Challenge,
-} from "@arcgate/shared";
-import type { ArcGateStore } from "../services/store.js";
+} from "@recoil/shared";
+import type { RecoilStore } from "../services/store.js";
 import type { ArcVaultSettler } from "../services/settler.js";
 
 const RECEIPT_SECRET =
-  process.env.ARCGATE_RECEIPT_SECRET ?? "dev-arcgate-receipt-secret-change-me";
+  process.env.RECOIL_RECEIPT_SECRET ?? "dev-recoil-receipt-secret-change-me";
 
 function signReceipt(payload: Omit<CallReceipt, "signature">): string {
   return createHmac("sha256", RECEIPT_SECRET)
@@ -27,10 +27,10 @@ export function buildX402Challenge(
   reason: string
 ): X402Challenge {
   return {
-    scheme: "arcgate-vault-v1",
+    scheme: "recoil-vault-v1",
     network: "arc-testnet",
     chainId: ARC_TESTNET_CHAIN_ID,
-    vaultAddress: ARCGATE_VAULT_ADDRESS,
+    vaultAddress: RECOIL_VAULT_ADDRESS,
     asset: ARC_TESTNET_USDC_ADDRESS,
     endpointId: endpoint.endpointId,
     endpointSlug: endpoint.slug,
@@ -59,7 +59,7 @@ export interface MeteredCallInput {
   queryString?: string;
   bodyText?: string;
   source: "http_proxy" | "mcp_tool";
-  store: ArcGateStore;
+  store: RecoilStore;
   settler: ArcVaultSettler;
   jwtSecret: string;
   fetchImpl?: typeof fetch;
@@ -102,7 +102,7 @@ export async function executeMeteredCall(
   if (!token) {
     const challenge = buildX402Challenge(
       endpoint,
-      "Missing ArcGate Session Sub-Key. Fund a capped USDC mandate on ArcGateVault and pass Authorization: Bearer <subKey>."
+      "Missing Recoil Session Sub-Key. Fund a capped USDC mandate on RecoilVault and pass Authorization: Bearer <subKey>."
     );
     return {
       status: 402,
@@ -113,7 +113,7 @@ export async function executeMeteredCall(
   }
 
   // 2. Verify scoped Session JWT signature & expiry (0ms offline check)
-  const verified = await verifyArcGateJwt(token, jwtSecret);
+  const verified = await verifyRecoilJwt(token, jwtSecret);
   if (!verified.valid || !verified.payload) {
     return {
       status: 401,
@@ -169,7 +169,7 @@ export async function executeMeteredCall(
     };
   }
 
-  // 4. Forward to creator's locked origin with x-arcgate-secret
+  // 4. Forward to creator's locked origin with x-recoil-secret
   const targetUrl = queryString
     ? `${endpoint.originUrl}${endpoint.originUrl.includes("?") ? "&" : "?"}${queryString}`
     : endpoint.originUrl;
@@ -185,13 +185,13 @@ export async function executeMeteredCall(
   let upstreamIsJson = true;
 
   try {
-    const authHeaderName = endpoint.originAuthHeader || "x-arcgate-secret";
+    const authHeaderName = endpoint.originAuthHeader || "x-recoil-secret";
     const upstreamRes = await fetchImpl(targetUrl, {
       method,
       headers: {
         [authHeaderName]: endpoint.originSecret,
-        "x-arcgate-session-id": session.sessionId,
-        "x-arcgate-buyer": session.buyer,
+        "x-recoil-session-id": session.sessionId,
+        "x-recoil-buyer": session.buyer,
         ...(hasBody ? { "content-type": "application/json" } : {}),
       },
       ...(hasBody ? { body: bodyText } : {}),
@@ -274,11 +274,11 @@ export async function executeMeteredCall(
   return {
     status: upstreamStatus,
     headers: {
-      "x-arcgate-receipt-id": receipt.id,
-      "x-arcgate-billable": String(billable),
-      "x-arcgate-cost-usdc": costUsdc,
-      "x-arcgate-remaining-usdc": remainingAfter.toString(),
-      ...(settlementTxHash ? { "x-arcgate-settlement-tx": settlementTxHash } : {}),
+      "x-recoil-receipt-id": receipt.id,
+      "x-recoil-billable": String(billable),
+      "x-recoil-cost-usdc": costUsdc,
+      "x-recoil-remaining-usdc": remainingAfter.toString(),
+      ...(settlementTxHash ? { "x-recoil-settlement-tx": settlementTxHash } : {}),
     },
     body: upstreamBody,
     isJson: upstreamIsJson,
@@ -287,7 +287,7 @@ export async function executeMeteredCall(
 }
 
 export function createProxyRoutes(opts: {
-  store: ArcGateStore;
+  store: RecoilStore;
   settler: ArcVaultSettler;
   jwtSecret: string;
   fetchImpl?: typeof fetch;
@@ -300,7 +300,7 @@ export function createProxyRoutes(opts: {
     const token =
       authHeader?.startsWith("Bearer ")
         ? authHeader.slice(7).trim()
-        : c.req.header("x-arcgate-key")?.trim();
+        : c.req.header("x-recoil-key")?.trim();
 
     const url = new URL(c.req.url);
     const queryString = url.search.startsWith("?") ? url.search.slice(1) : "";

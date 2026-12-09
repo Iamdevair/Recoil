@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@arcgate/shared"],
+  transpilePackages: ["@recoil/shared"],
 };
 
 export default nextConfig;

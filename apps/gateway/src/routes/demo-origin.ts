@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 
 const DEMO_SECRET =
-  process.env.DEMO_ORIGIN_SECRET ?? "arcgate-demo-origin-lock-secret";
+  process.env.DEMO_ORIGIN_SECRET ?? "recoil-demo-origin-lock-secret";
 
 interface LiveRateCache {
   rates: Record<string, number>;
@@ -89,12 +89,12 @@ function buildCorridorQuote(pair: string, cache: LiveRateCache) {
 export function createDemoOriginRoutes() {
   const router = new Hono();
 
-  // 1. PROTECTED Regional FX & P2P Liquidity API (requires x-arcgate-secret)
+  // 1. PROTECTED Regional FX & P2P Liquidity API (requires x-recoil-secret)
   const handleFxRates = async (c: Context) => {
-    const secret = c.req.header("x-arcgate-secret");
+    const secret = c.req.header("x-recoil-secret");
     if (secret !== DEMO_SECRET) {
       return c.json(
-        { error: "Unauthorized: missing or invalid x-arcgate-secret" },
+        { error: "Unauthorized: missing or invalid x-recoil-secret" },
         401
       );
     }
@@ -120,7 +120,7 @@ export function createDemoOriginRoutes() {
   router.get("/unprotected", (c) =>
     c.json(
       {
-        warning: "This endpoint is NOT locked with x-arcgate-secret",
+        warning: "This endpoint is NOT locked with x-recoil-secret",
         sampleRate: 1635.5,
       },
       200
@@ -129,10 +129,10 @@ export function createDemoOriginRoutes() {
 
   // 3. PROTECTED 500 error endpoint (for 2xx-only $0.00 billing demo)
   const handleError500 = (c: Context) => {
-    const secret = c.req.header("x-arcgate-secret");
+    const secret = c.req.header("x-recoil-secret");
     if (secret !== DEMO_SECRET) {
       return c.json(
-        { error: "Unauthorized: missing or invalid x-arcgate-secret" },
+        { error: "Unauthorized: missing or invalid x-recoil-secret" },
         401
       );
     }

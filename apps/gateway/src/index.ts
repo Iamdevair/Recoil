@@ -4,18 +4,18 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import {
-  ARCGATE_TREASURY_ADDRESS,
-  ARCGATE_VAULT_ADDRESS,
+  RECOIL_TREASURY_ADDRESS,
+  RECOIL_VAULT_ADDRESS,
   ARC_TESTNET_CHAIN_ID,
   ARC_TESTNET_USDC_ADDRESS,
-} from "@arcgate/shared";
+} from "@recoil/shared";
 import { createApiRoutes } from "./routes/api.js";
 import { createDemoOriginRoutes } from "./routes/demo-origin.js";
 import { buildMcpToolDefinition, createManifestRoutes } from "./routes/manifests.js";
 import { createMcpRoutes } from "./routes/mcp.js";
 import { createProxyRoutes } from "./routes/proxy.js";
 import { ArcVaultSettler } from "./services/settler.js";
-import { ArcGateStore, deriveEndpointId } from "./services/store.js";
+import { RecoilStore, deriveEndpointId } from "./services/store.js";
 
 function loadRootEnv() {
   const candidates = [resolve(process.cwd(), ".env"), resolve(process.cwd(), "../../.env")];
@@ -38,7 +38,7 @@ function loadRootEnv() {
 }
 
 export interface AppOptions {
-  store?: ArcGateStore;
+  store?: RecoilStore;
   settler?: ArcVaultSettler;
   jwtSecret?: string;
   fetchImpl?: typeof fetch;
@@ -48,12 +48,12 @@ export interface AppOptions {
 
 export function createApp(opts: AppOptions = {}) {
   const app = new Hono();
-  const store = opts.store ?? new ArcGateStore();
+  const store = opts.store ?? new RecoilStore();
   const settler = opts.settler ?? new ArcVaultSettler();
   const jwtSecret =
     opts.jwtSecret ??
-    process.env.ARCGATE_JWT_SECRET ??
-    "dev-arcgate-jwt-secret-change-me";
+    process.env.RECOIL_JWT_SECRET ??
+    "dev-recoil-jwt-secret-change-me";
   const gatewayOrigin =
     opts.gatewayOrigin ?? `http://localhost:${process.env.GATEWAY_PORT ?? 4020}`;
 
@@ -61,10 +61,10 @@ export function createApp(opts: AppOptions = {}) {
 
   app.get("/health", (c) =>
     c.json({
-      service: "arcgate-gateway",
+      service: "recoil-gateway",
       status: "ok",
       chainId: ARC_TESTNET_CHAIN_ID,
-      vaultAddress: ARCGATE_VAULT_ADDRESS,
+      vaultAddress: RECOIL_VAULT_ADDRESS,
     })
   );
 
@@ -76,15 +76,15 @@ export function createApp(opts: AppOptions = {}) {
       .map(buildMcpToolDefinition);
     return c.json({
       schemaVersion: "1.0",
-      serverName: "arcgate-mcp-gateway",
+      serverName: "recoil-mcp-gateway",
       mcpEndpoint: `${gatewayOrigin}/mcp`,
       transport: "streamable-http",
       payment: {
         protocol: "x402",
-        scheme: "arcgate-vault-v1",
+        scheme: "recoil-vault-v1",
         network: "arc-testnet",
         chainId: ARC_TESTNET_CHAIN_ID,
-        vaultAddress: ARCGATE_VAULT_ADDRESS,
+        vaultAddress: RECOIL_VAULT_ADDRESS,
         asset: ARC_TESTNET_USDC_ADDRESS,
       },
       tools,
@@ -115,12 +115,12 @@ export function createApp(opts: AppOptions = {}) {
       name: "Africa Parallel FX & P2P Liquidity",
       description:
         "Real-time official vs. parallel P2P USDC liquidity quotes for NGN, KES, GHS, and ZAR corridors.",
-      creator: ARCGATE_TREASURY_ADDRESS,
+      creator: RECOIL_TREASURY_ADDRESS,
       originUrl: `${gatewayOrigin}/mock-origin/fx-rates`,
       method: "GET",
-      originAuthHeader: "x-arcgate-secret",
+      originAuthHeader: "x-recoil-secret",
       originSecret:
-        process.env.DEMO_ORIGIN_SECRET ?? "arcgate-demo-origin-lock-secret",
+        process.env.DEMO_ORIGIN_SECRET ?? "recoil-demo-origin-lock-secret",
       pricePerCallUsdc: "10000", // $0.01 USDC
       active: true,
       isDemo: true,
@@ -164,14 +164,14 @@ if (isDirectRun) {
     process.env.PUBLIC_GATEWAY_URL ??
     process.env.RENDER_EXTERNAL_URL ??
     `http://localhost:${port}`;
-  const persistPath = resolve(process.cwd(), "data/arcgate-store.json");
-  const store = new ArcGateStore({ persistPath });
+  const persistPath = resolve(process.cwd(), "data/recoil-store.json");
+  const store = new RecoilStore({ persistPath });
   const app = createApp({
     store,
     seedDemoEndpoint: true,
     gatewayOrigin: publicOrigin,
   });
   serve({ fetch: app.fetch, port }, (info) => {
-    console.log(`ArcGate Gateway listening on ${publicOrigin} (port ${info.port})`);
+    console.log(`Recoil Gateway listening on ${publicOrigin} (port ${info.port})`);
   });
 }

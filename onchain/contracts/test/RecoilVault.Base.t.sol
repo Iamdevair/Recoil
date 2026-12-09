@@ -2,11 +2,11 @@
 pragma solidity ^0.8.20;
 
 import {Test} from "forge-std/Test.sol";
-import {ArcGateVault} from "../ArcGateVault.sol";
+import {RecoilVault} from "../RecoilVault.sol";
 import {MockERC20} from "../test-helpers/MockERC20.sol";
 
-abstract contract ArcGateVaultTestBase is Test {
-    ArcGateVault internal vault;
+abstract contract RecoilVaultTestBase is Test {
+    RecoilVault internal vault;
     MockERC20 internal usdc;
 
     address internal owner = makeAddr("owner");
@@ -31,7 +31,7 @@ abstract contract ArcGateVaultTestBase is Test {
         (buyer, buyerPk) = makeAddrAndKey("buyer");
         usdc = new MockERC20("Mock USDC", "mUSDC", 6);
         vm.prank(owner);
-        vault = new ArcGateVault(address(usdc), treasury, settler);
+        vault = new RecoilVault(address(usdc), treasury, settler);
 
         usdc.mint(buyer, 1_000_000_000);
         vm.prank(buyer);

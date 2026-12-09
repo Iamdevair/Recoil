@@ -1,5 +1,5 @@
 import type { SessionJwtPayload, SpendVoucher } from "./types";
-import { ARC_TESTNET_CHAIN_ID, ARCGATE_VAULT_ADDRESS } from "./chain";
+import { ARC_TESTNET_CHAIN_ID, RECOIL_VAULT_ADDRESS } from "./chain";
 
 function toBase64Url(input: Uint8Array | string): string {
   const bytes =
@@ -38,10 +38,10 @@ async function hmacSha256(secret: string, data: string): Promise<Uint8Array> {
 }
 
 /**
- * Mints a compact scoped ArcGate Session JWT (HS256) for both Edge Proxy
+ * Mints a compact scoped Recoil Session JWT (HS256) for both Edge Proxy
  * and Mode A (Zero-Hop Direct Verification).
  */
-export async function signArcGateJwt(
+export async function signRecoilJwt(
   payload: SessionJwtPayload,
   secret: string
 ): Promise<string> {
@@ -60,9 +60,9 @@ export interface JwtVerifyResult {
 
 /**
  * Mode A (Direct Mode) — 0ms offline JWT signature & expiry verification.
- * Creators call this directly in their backend with zero network hops to ArcGate.
+ * Creators call this directly in their backend with zero network hops to Recoil.
  */
-export async function verifyArcGateJwt(
+export async function verifyRecoilJwt(
   token: string,
   secret: string,
   nowUnixSeconds = Math.floor(Date.now() / 1000)
@@ -92,7 +92,7 @@ export async function verifyArcGateJwt(
   try {
     const decoded = new TextDecoder().decode(fromBase64Url(payloadB64));
     const payload = JSON.parse(decoded) as SessionJwtPayload;
-    if (payload.iss !== "arcgate") {
+    if (payload.iss !== "recoil") {
       return { valid: false, error: "Invalid issuer" };
     }
     if (typeof payload.exp !== "number" || nowUnixSeconds >= payload.exp) {
@@ -105,18 +105,18 @@ export async function verifyArcGateJwt(
 }
 
 /**
- * Builds the exact EIP-712 typed data payload matching ArcGateVault.sol's
+ * Builds the exact EIP-712 typed data payload matching RecoilVault.sol's
  * `SpendVoucher(bytes32 sessionId,uint256 cumulativeAmount,uint256 nonce)`
  * for Mode A buyer-signed cumulative vouchers.
  */
 export function getSpendVoucherTypedData(
   voucher: SpendVoucher,
-  vaultAddress: `0x${string}` = ARCGATE_VAULT_ADDRESS,
+  vaultAddress: `0x${string}` = RECOIL_VAULT_ADDRESS,
   chainId: number = ARC_TESTNET_CHAIN_ID
 ) {
   return {
     domain: {
-      name: "ArcGateVault",
+      name: "RecoilVault",
       version: "1",
       chainId,
       verifyingContract: vaultAddress,

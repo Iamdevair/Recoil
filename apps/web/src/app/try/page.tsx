@@ -20,7 +20,7 @@ import {
   type CallReceipt,
   type EndpointRecord,
   type SessionMandate,
-} from "@arcgate/shared";
+} from "@recoil/shared";
 import { MirrorCard } from "@/components/MirrorCard";
 import { TopNav } from "@/components/TopNav";
 import { useWallet } from "@/components/WalletProvider";
@@ -253,7 +253,7 @@ export default function TryAndPayPage() {
       setLastResult({
         title: withoutPaying ? "Tried Without Paying" : "Paid Link Call",
         status: res.status,
-        paid: formatUsdc(res.headers.get("x-arcgate-cost-usdc") ?? "0"),
+        paid: formatUsdc(res.headers.get("x-recoil-cost-usdc") ?? "0"),
         quote:
           data && typeof data === "object" && !Array.isArray(data)
             ? (data as QuotePayload)
@@ -361,7 +361,7 @@ export default function TryAndPayPage() {
     ? JSON.stringify(
         {
           mcpServers: {
-            arcgate: {
+            recoil: {
               url: `${GATEWAY_URL}/mcp`,
               headers: {
                 Authorization: `Bearer ${activeSession.subKey}`,
@@ -664,7 +664,7 @@ export default function TryAndPayPage() {
               <div className="relative mt-6 overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50/80 via-white to-cyan-50/80 px-5 py-4">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
                   <span>Your Budget</span>
-                  <span className="text-blue-600">ArcGate Instant Pay</span>
+                  <span className="text-blue-600">Recoil Instant Pay</span>
                   <span>{selectedEndpoint?.name ?? "Live Data"}</span>
                 </div>
                 <div className="relative mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-blue-100">

@@ -47,7 +47,7 @@ const PHASES: RoadmapPhase[] = [
     summary:
       "End-to-end pay-per-call USDC escrow, automated 2-step API authenticity verification, and Streamable HTTP MCP tool billing live in production.",
     specs: [
-      "ArcGateVault.sol (92 Foundry Tests)",
+      "RecoilVault.sol (92 Foundry Tests)",
       "ERC-1271 + EIP-712",
       "Ownable2Step",
       "x402 + MCP 2.0",
@@ -55,7 +55,7 @@ const PHASES: RoadmapPhase[] = [
     ],
     deliverables: [
       {
-        title: "ArcGateVault.sol via Arc Studio",
+        title: "RecoilVault.sol via Arc Studio",
         detail:
           "Deployed on Arc Testnet (5042002) with per-session price snapshotting, isolated per-tool spend caps, instant 0.5s buyer refunds, and atomic 95/5 creator-treasury split.",
         done: true,
@@ -89,23 +89,23 @@ const PHASES: RoadmapPhase[] = [
     badge: "In Design",
     accent: "blue",
     summary:
-      "Remove every remaining onboarding barrier so agents and builders on any major chain can fund an ArcGate mandate in under half a second.",
+      "Remove every remaining onboarding barrier so agents and builders on any major chain can fund a Recoil mandate in under half a second.",
     specs: [
       "Circle Gateway / CCTP",
       "<500ms Cross-Chain Top-Up",
-      "@arcgate/next & FastAPI SDK",
+      "@recoil/next & FastAPI SDK",
       "Circle Agent Wallets",
     ],
     deliverables: [
       {
         title: "Cross-Chain USDC Top-Ups via Circle Gateway",
         detail:
-          "Deposit USDC from Base, Arbitrum, Ethereum, or Solana directly into an ArcGateVault session on Arc in <500ms without manual bridging.",
+          "Deposit USDC from Base, Arbitrum, Ethereum, or Solana directly into an RecoilVault session on Arc in <500ms without manual bridging.",
       },
       {
         title: "1-Line Direct Mode Middleware SDKs",
         detail:
-          "Publish @arcgate/next, @arcgate/express, and arcgate-fastapi with built-in 0ms JWT verification, replay protection, and automated background voucher batching.",
+          "Publish @recoil/next, @recoil/express, and recoil-fastapi with built-in 0ms JWT verification, replay protection, and automated background voucher batching.",
       },
       {
         title: "Autonomous x402 Agent Wallet Handshake",
@@ -157,7 +157,7 @@ const PHASES: RoadmapPhase[] = [
     badge: "Vision",
     accent: "cyan",
     summary:
-      "Evolve ArcGate into the verifiable settlement & reputation layer for global regional data and autonomous agent-to-agent tool markets.",
+      "Evolve Recoil into the verifiable settlement & reputation layer for global regional data and autonomous agent-to-agent tool markets.",
     specs: [
       "Arc Mainnet Launch",
       "On-Chain 2xx SLA Index",

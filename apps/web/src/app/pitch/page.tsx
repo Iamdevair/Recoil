@@ -31,12 +31,12 @@ import { VAULT_ADDRESS, getExplorerAddressUrl } from "@/lib/arc";
 const TOTAL_SLIDES = 9;
 
 const SPEAKER_NOTES: string[] = [
-  "Hi everyone, I'm building ArcGate. In one sentence: ArcGate lets anyone turn an API, data feed, or private tool into a pay-per-use link paid in digital dollars—in under two minutes.",
+  "Hi everyone, I'm building Recoil. In one sentence: Recoil lets anyone turn an API, data feed, or private tool into a pay-per-use link paid in digital dollars—in under two minutes.",
   "Two real problems inspired this. First, builders in Nigeria and across emerging markets can't easily use Stripe, and card fees ($0.30+) make charging $0.01 impossible. Second, people and AI assistants shouldn't have to buy fifteen $20/month subscriptions—or borrow a friend's Claude login—just to make a few quick calls.",
   "Look at what exists today. Stripe is great for $20 subscriptions, not 1-cent micro-calls. API marketplaces trap you in monthly tiers and slow payouts. Raw crypto payment code gives you no spending limits and no easy refunds.",
-  "Here is how ArcGate solves it in 3 simple steps: You paste your link and set a price like $0.01. Callers set a safe spending limit like $1.00. Every successful call pays you in half a second—failed calls are free, and unused money refunds anytime.",
+  "Here is how Recoil solves it in 3 simple steps: You paste your link and set a price like $0.01. Callers set a safe spending limit like $1.00. Every successful call pays you in half a second—failed calls are free, and unused money refunds anytime.",
   "Let me paint 3 real scenarios. A fintech builder in Lagos monetizes live FX rates globally without Stripe. An AI assistant pays $0.01 per lookup inside a safe $1.00 budget. And next, someone needing 5 quick AI prompts pays $0.15 instead of $20/month.",
-  "To be crystal clear on what ArcGate is—and what it is NOT: We are a simple pay-per-call payment layer with built-in safety limits. We are NOT a walled garden—delete 4 lines of code and your link is public and free again anytime.",
+  "To be crystal clear on what Recoil is—and what it is NOT: We are a simple pay-per-call payment layer with built-in safety limits. We are NOT a walled garden—delete 4 lines of code and your link is public and free again anytime.",
   "This isn't a concept—it's live on the public internet right now. Built with Circle's Arc Studio, verified by 92 automated safety tests, and running live on Arc Testnet. Let me show you live...",
   "Our business model is simple and aligned with creators: an automatic 5% fee only when creators cash out (they keep 95%), plus a $15–$29/mo Pro tier for custom domains and teams. Next, we unlock cross-chain top-ups and pay-per-prompt AI billing.",
   "Our commitment is simple: ship real working software, remove every barrier for global builders and AI agents, and focus on real usage over hype. Thank you—I'd love your questions!",
@@ -160,7 +160,7 @@ export default function PitchDeckPage() {
           <div className="flex items-center gap-2">
             <span className="animate-flicker inline-flex h-2.5 w-2.5 rounded-full bg-sky-400" />
             <span className="font-display text-sm font-bold tracking-tight">
-              ArcGate · Investor Pitch
+              Recoil · Investor Pitch
             </span>
           </div>
         </div>
@@ -244,7 +244,7 @@ export default function PitchDeckPage() {
                     : "prism-text"
                 }`}
               >
-                ArcGate
+                Recoil
               </h1>
               <p
                 className={`mx-auto mt-5 max-w-3xl text-xl font-medium sm:text-2xl ${mutedText}`}
@@ -334,7 +334,7 @@ export default function PitchDeckPage() {
               <div className={`rounded-3xl p-6 ${cardClass}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
                   <span>What it costs to process a $0.01 call</span>
-                  <span className="text-sky-400">Over 700× cheaper with ArcGate</span>
+                  <span className="text-sky-400">Over 700× cheaper with Recoil</span>
                 </div>
                 <div className="mt-4 space-y-3">
                   <div>
@@ -348,7 +348,7 @@ export default function PitchDeckPage() {
                   </div>
                   <div>
                     <div className="mb-1 flex justify-between text-xs text-emerald-300">
-                      <span>ArcGate (Digital Dollars on Arc)</span>
+                      <span>Recoil (Digital Dollars on Arc)</span>
                       <span>Less than $0.001 · Settles in 0.5 seconds</span>
                     </div>
                     <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -414,7 +414,7 @@ export default function PitchDeckPage() {
                   03 · Our Solution
                 </span>
                 <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                  How ArcGate works in 3 simple steps.
+                  How Recoil works in 3 simple steps.
                 </h2>
               </div>
 
@@ -452,7 +452,7 @@ export default function PitchDeckPage() {
                     {
                       step: "Step 1",
                       title: "Creator Adds Their Link",
-                      desc: "Paste your API link and set a price (like $0.01). ArcGate automatically checks that it's protected and gives you a brand-new paid link.",
+                      desc: "Paste your API link and set a price (like $0.01). Recoil automatically checks that it's protected and gives you a brand-new paid link.",
                     },
                     {
                       step: "Step 2",
@@ -493,7 +493,7 @@ export default function PitchDeckPage() {
                   04 · Real-World Scenarios
                 </span>
                 <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                  Who benefits from ArcGate right away?
+                  Who benefits from Recoil right away?
                 </h2>
               </div>
 
@@ -504,7 +504,7 @@ export default function PitchDeckPage() {
                     who: "Scenario 1 · Local Data Creator",
                     title: "The Lagos Fintech Builder",
                     story:
-                      "Chidi builds a live Nigerian exchange-rate & bank-lookup feed. He can’t use Stripe—so he pastes his link on ArcGate in 2 minutes. Global apps now pay him $0.01 per request straight in digital dollars.",
+                      "Chidi builds a live Nigerian exchange-rate & bank-lookup feed. He can’t use Stripe—so he pastes his link on Recoil in 2 minutes. Global apps now pay him $0.01 per request straight in digital dollars.",
                     accent: "text-emerald-400 bg-emerald-500/15",
                   },
                   {
@@ -512,7 +512,7 @@ export default function PitchDeckPage() {
                     who: "Scenario 2 · Autonomous AI Assistant",
                     title: "The Research & Trading Bot",
                     story:
-                      "An AI assistant needs live weather, FX, and blockchain data to complete a task. Its owner gives it a $1.00 ArcGate budget. The bot makes 12 calls for $0.12 and instantly refunds the remaining $0.88.",
+                      "An AI assistant needs live weather, FX, and blockchain data to complete a task. Its owner gives it a $1.00 Recoil budget. The bot makes 12 calls for $0.12 and instantly refunds the remaining $0.88.",
                     accent: "text-sky-400 bg-sky-500/15",
                   },
                   {
@@ -537,7 +537,7 @@ export default function PitchDeckPage() {
             </div>
           )}
 
-          {/* ==================== SLIDE 6: WHAT ARCGATE IS & IS NOT ==================== */}
+          {/* ==================== SLIDE 6: WHAT RECOIL IS & IS NOT ==================== */}
           {slide === 5 && (
             <div className="space-y-7">
               <div>
@@ -545,7 +545,7 @@ export default function PitchDeckPage() {
                   05 · Clear Boundaries
                 </span>
                 <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                  What ArcGate IS — and what it is NOT.
+                  What Recoil IS — and what it is NOT.
                 </h2>
               </div>
 
@@ -553,7 +553,7 @@ export default function PitchDeckPage() {
                 <div className={`rounded-3xl border border-emerald-400/35 p-7 ${cardClass}`}>
                   <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-emerald-400">
                     <CheckCircle2 className="h-5 w-5" />
-                    What ArcGate IS
+                    What Recoil IS
                   </div>
                   <ul className="mt-5 space-y-4 text-sm">
                     <li className="flex items-start gap-2.5">
@@ -584,7 +584,7 @@ export default function PitchDeckPage() {
                 <div className={`rounded-3xl border border-rose-400/30 p-7 ${cardClass}`}>
                   <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-rose-400">
                     <XCircle className="h-5 w-5" />
-                    What ArcGate Is NOT
+                    What Recoil Is NOT
                   </div>
                   <ul className={`mt-5 space-y-4 text-sm ${mutedText}`}>
                     <li className="flex items-start gap-2.5">
@@ -599,7 +599,7 @@ export default function PitchDeckPage() {
                       <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
                       <span>
                         <strong>Not a custodian holding your money:</strong> funds sit in
-                        an audited digital vault on Arc—ArcGate cannot run off with user
+                        an audited digital vault on Arc—Recoil cannot run off with user
                         balances.
                       </span>
                     </li>
@@ -645,8 +645,8 @@ export default function PitchDeckPage() {
                   {
                     step: "Live Demo 1",
                     title: "See a Protected API Blocked Directly",
-                    desc: "Open our live Weather API without ArcGate — it immediately blocks free direct access.",
-                    href: "https://arcgate-demo-agri-weather.vercel.app/api/weather",
+                    desc: "Open our live Weather API without Recoil — it immediately blocks free direct access.",
+                    href: "https://recoil-demo-agri-weather.vercel.app/api/weather",
                     external: true,
                     cta: "Open Live API",
                   },
@@ -730,7 +730,7 @@ export default function PitchDeckPage() {
                 <div className={`rounded-3xl p-7 ${cardClass}`}>
                   <div className="flex items-center gap-2 text-sm font-bold text-emerald-400">
                     <Coins className="h-5 w-5" />
-                    How ArcGate Makes Money
+                    How Recoil Makes Money
                   </div>
                   <div className="mt-5 space-y-4">
                     <div className={`rounded-2xl p-4 ${subtleBox}`}>
@@ -740,7 +740,7 @@ export default function PitchDeckPage() {
                       <p className={`mt-1 text-xs leading-relaxed ${mutedText}`}>
                         We only earn when creators earn. When a creator cashes out, our
                         vault automatically sends <strong>95% to the creator</strong> and{" "}
-                        <strong>5% to ArcGate</strong>.
+                        <strong>5% to Recoil</strong>.
                       </p>
                     </div>
                     <div className={`rounded-2xl p-4 ${subtleBox}`}>
@@ -812,7 +812,7 @@ export default function PitchDeckPage() {
                   },
                   {
                     title: "Zero-Friction Focus",
-                    desc: "Committed to keeping ArcGate simple enough for any builder—from Lagos to San Francisco—to start earning in 2 minutes.",
+                    desc: "Committed to keeping Recoil simple enough for any builder—from Lagos to San Francisco—to start earning in 2 minutes.",
                   },
                   {
                     title: "Built for Real Usage",
@@ -831,7 +831,7 @@ export default function PitchDeckPage() {
                   href="/create"
                   className="btn-prism inline-flex items-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-semibold"
                 >
-                  Try ArcGate Live
+                  Try Recoil Live
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link

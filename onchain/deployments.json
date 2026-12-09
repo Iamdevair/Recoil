@@ -4,7 +4,7 @@
   "arcStudioAppId": "868cb91d-71d8-475d-8bd3-8493d829495b",
   "arcStudioUrl": "https://studio.arc.io/app/868cb91d-71d8-475d-8bd3-8493d829495b",
   "contracts": {
-    "ArcGateVault": {
+    "RecoilVault": {
       "address": "0xbfb61cf89c1d1c707d8bd565997b3c1ab2d881fc",
       "txHash": "0x7d48fbb05f669361cd60391295ab9a74a86a4616fd1f074acad7941de7c25d73",
       "explorerUrl": "https://explorer.testnet.arc.io/address/0xbfb61cf89c1d1c707d8bd565997b3c1ab2d881fc",

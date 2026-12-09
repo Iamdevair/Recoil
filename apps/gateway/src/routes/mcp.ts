@@ -1,7 +1,7 @@
 import { Hono } from "hono";
-import { ARCGATE_VAULT_ADDRESS, ARC_TESTNET_CHAIN_ID } from "@arcgate/shared";
+import { RECOIL_VAULT_ADDRESS, ARC_TESTNET_CHAIN_ID } from "@recoil/shared";
 import type { ArcVaultSettler } from "../services/settler.js";
-import type { ArcGateStore } from "../services/store.js";
+import type { RecoilStore } from "../services/store.js";
 import { buildMcpToolDefinition } from "./manifests.js";
 import { executeMeteredCall } from "./proxy.js";
 
@@ -13,7 +13,7 @@ interface JsonRpcRequest {
 }
 
 export function createMcpRoutes(opts: {
-  store: ArcGateStore;
+  store: RecoilStore;
   settler: ArcVaultSettler;
   jwtSecret: string;
   fetchImpl?: typeof fetch;
@@ -22,10 +22,10 @@ export function createMcpRoutes(opts: {
 
   router.get("/", (c) =>
     c.json({
-      name: "arcgate-mcp-gateway",
+      name: "recoil-mcp-gateway",
       protocol: "MCP JSON-RPC 2.0 (Streamable HTTP)",
       chainId: ARC_TESTNET_CHAIN_ID,
-      vaultAddress: ARCGATE_VAULT_ADDRESS,
+      vaultAddress: RECOIL_VAULT_ADDRESS,
       toolsCount: opts.store.listEndpoints().filter((e) => e.active).length,
     })
   );
@@ -54,7 +54,7 @@ export function createMcpRoutes(opts: {
         result: {
           protocolVersion: "2024-11-05",
           serverInfo: {
-            name: "arcgate-mcp-gateway",
+            name: "recoil-mcp-gateway",
             version: "0.1.0",
           },
           capabilities: {
@@ -87,10 +87,10 @@ export function createMcpRoutes(opts: {
       const authHeader = c.req.header("authorization");
       const headerToken = authHeader?.startsWith("Bearer ")
         ? authHeader.slice(7).trim()
-        : c.req.header("x-arcgate-key")?.trim();
+        : c.req.header("x-recoil-key")?.trim();
       const argToken =
-        typeof args._arcgateKey === "string" ? args._arcgateKey : undefined;
-      delete args._arcgateKey;
+        typeof args._recoilKey === "string" ? args._recoilKey : undefined;
+      delete args._recoilKey;
 
       const token = headerToken ?? argToken;
       const endpoint = opts.store.getEndpoint(toolName);
@@ -143,8 +143,8 @@ export function createMcpRoutes(opts: {
           _meta: {
             httpStatus: result.status,
             receipt: result.receipt,
-            remainingUsdc: result.headers["x-arcgate-remaining-usdc"],
-            costUsdc: result.headers["x-arcgate-cost-usdc"] ?? "0",
+            remainingUsdc: result.headers["x-recoil-remaining-usdc"],
+            costUsdc: result.headers["x-recoil-cost-usdc"] ?? "0",
           },
         },
       });

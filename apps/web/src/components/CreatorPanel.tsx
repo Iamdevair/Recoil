@@ -10,13 +10,13 @@ import {
   Wallet,
 } from "lucide-react";
 import {
-  ARCGATE_TREASURY_ADDRESS,
+  RECOIL_TREASURY_ADDRESS,
   formatUsdc,
   parseUsdc,
   type EndpointRecord,
   type HttpMethod,
   type PreflightResult,
-} from "@arcgate/shared";
+} from "@recoil/shared";
 import {
   GATEWAY_URL,
   getExplorerTxUrl,
@@ -78,7 +78,7 @@ export function CreatorPanel({
         body: JSON.stringify({
           slug: slug.trim(),
           name: name.trim(),
-          creator: walletAddress ?? ARCGATE_TREASURY_ADDRESS,
+          creator: walletAddress ?? RECOIL_TREASURY_ADDRESS,
           originUrl: originUrl.trim(),
           method,
           pricePerCallUsdc: priceRaw,
@@ -102,10 +102,10 @@ export function CreatorPanel({
           pricePerCall: BigInt(priceRaw),
         });
         setTxHash(hash);
-        setStatusMsg(`Registered '${data.endpoint.slug}' on Gateway & ArcGateVault!`);
+        setStatusMsg(`Registered '${data.endpoint.slug}' on Gateway & RecoilVault!`);
       } else {
         setStatusMsg(
-          `Registered '${data.endpoint.slug}' on ArcGate Gateway (Origin-Lock verified).`
+          `Registered '${data.endpoint.slug}' on Recoil Gateway (Origin-Lock verified).`
         );
       }
       await onRefresh();
@@ -148,7 +148,7 @@ export function CreatorPanel({
             </h2>
             <p className="mt-1 text-xs text-slate-400">
               Origin-Lock automatically probes your URL without{" "}
-              <code className="text-sky-200">x-arcgate-secret</code> and blocks activation on{" "}
+              <code className="text-sky-200">x-recoil-secret</code> and blocks activation on{" "}
               <code className="text-rose-300">200 OK</code>.
             </p>
           </div>
@@ -319,7 +319,7 @@ export function CreatorPanel({
               Creator Vault &amp; Atomic 95/5 Split
             </h3>
             <p className="mt-1 text-xs text-slate-400">
-              Withdrawing from <code className="text-sky-200">ArcGateVault.sol</code>{" "}
+              Withdrawing from <code className="text-sky-200">RecoilVault.sol</code>{" "}
               atomically splits <strong className="text-white">95% Creator</strong> /{" "}
               <strong className="text-sky-300">5% Treasury</strong> in USDC with ~0.5s
               finality.
@@ -349,7 +349,7 @@ export function CreatorPanel({
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-[#050811]/85 p-4">
-            <div className="text-[11px] text-slate-400">ArcGate Treasury (5%)</div>
+            <div className="text-[11px] text-slate-400">Recoil Treasury (5%)</div>
             <div className="mt-1 font-display text-xl font-semibold text-blue-300">
               ${formatUsdc(feeRaw)}
             </div>

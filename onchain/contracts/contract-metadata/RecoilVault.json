@@ -2,8 +2,8 @@
   "contractAddress": "0xbfb61cf89c1d1c707d8bd565997b3c1ab2d881fc",
   "network": "ARC-TESTNET",
   "deployerWalletId": "3c2464b2-8369-52e2-a782-800bbeca5396",
-  "contract_code_path": "/home/user/app/contracts/ArcGateVault.sol",
-  "contract_compiled_code_path": "/home/user/app/contracts/out/ArcGateVault.sol/ArcGateVault.json",
+  "contract_code_path": "/home/user/app/contracts/RecoilVault.sol",
+  "contract_compiled_code_path": "/home/user/app/contracts/out/RecoilVault.sol/RecoilVault.json",
   "contract_network_and_links": {
     "Arc Testnet": "https://explorer.testnet.arc.io/address/0xbfb61cf89c1d1c707d8bd565997b3c1ab2d881fc"
   },
@@ -263,7 +263,7 @@
         {
           "name": "",
           "type": "tuple",
-          "internalType": "struct ArcGateVault.Endpoint",
+          "internalType": "struct RecoilVault.Endpoint",
           "components": [
             {
               "name": "creator",
@@ -318,7 +318,7 @@
         {
           "name": "",
           "type": "tuple",
-          "internalType": "struct ArcGateVault.Session",
+          "internalType": "struct RecoilVault.Session",
           "components": [
             {
               "name": "buyer",

@@ -3,7 +3,7 @@ import { WalletProvider } from "@/components/WalletProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ArcGate — Turn Any Link Into Instant Pay-Per-Use Income",
+  title: "Recoil — Turn Any Link Into Instant Pay-Per-Use Income",
   description:
     "Paste your link, set a price per use, and get paid automatically in digital dollars every time someone or an AI assistant uses it.",
 };

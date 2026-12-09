@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createApp } from "../index.js";
 import { ArcVaultSettler } from "../services/settler.js";
-import { ArcGateStore } from "../services/store.js";
+import { RecoilStore } from "../services/store.js";
 
 const TEST_SECRET = "mcp-test-secret";
 const BUYER = "0x2222222222222222222222222222222222222222" as const;
 
 function makeMcpTestApp() {
-  const store = new ArcGateStore();
+  const store = new RecoilStore();
   const settler = new ArcVaultSettler({ privateKey: "" });
   let appRef: ReturnType<typeof createApp>;
 
@@ -42,7 +42,7 @@ describe("MCP Tool Gateway (/mcp) & Auto-Generated Manifests", () => {
     const initJson = (await initRes.json()) as {
       result: { serverInfo: { name: string } };
     };
-    expect(initJson.result.serverInfo.name).toBe("arcgate-mcp-gateway");
+    expect(initJson.result.serverInfo.name).toBe("recoil-mcp-gateway");
 
     const listRes = await app.request("/mcp", {
       method: "POST",

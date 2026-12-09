@@ -10,7 +10,7 @@ import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
-/// @title ArcGateVault
+/// @title RecoilVault
 /// @notice USDC escrow for endpoint calls and buyer-authorized cumulative vouchers.
 /// @dev Intended for Arc Testnet USDC at 0x3600000000000000000000000000000000000000.
 /// All prices, caps, voucher amounts and balances are raw USDC units (6 decimals).
@@ -23,7 +23,7 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 /// The off-chain settler is expected to settle each call batch promptly.
 /// Fees are floored per withdrawal; withdrawals below 20 raw USDC units pay zero fee.
 /// All funds are held in issuer USDC; an issuer blocklist of this vault would freeze refunds and withdrawals.
-contract ArcGateVault is Ownable2Step, ReentrancyGuard, EIP712 {
+contract RecoilVault is Ownable2Step, ReentrancyGuard, EIP712 {
     using SafeERC20 for IERC20;
 
     uint256 public constant PROTOCOL_FEE_BPS = 500;
@@ -109,7 +109,7 @@ contract ArcGateVault is Ownable2Step, ReentrancyGuard, EIP712 {
 
     constructor(address _usdc, address _treasury, address _settler)
         Ownable(msg.sender)
-        EIP712("ArcGateVault", "1")
+        EIP712("RecoilVault", "1")
     {
         if (_usdc == address(0) || _treasury == address(0) || _settler == address(0)) {
             revert ZeroAddress();

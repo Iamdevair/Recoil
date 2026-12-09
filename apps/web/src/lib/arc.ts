@@ -6,14 +6,14 @@ import {
   type EIP1193Provider,
 } from "viem";
 import {
-  ARCGATE_VAULT_ADDRESS,
+  RECOIL_VAULT_ADDRESS,
   ARC_TESTNET_CHAIN_ID,
   ARC_TESTNET_EXPLORER_URL,
   ARC_TESTNET_USDC_ADDRESS,
-  arcGateVaultAbi,
+  recoilVaultAbi,
   createArcTestnetChain,
   erc20UsdcAbi,
-} from "@arcgate/shared";
+} from "@recoil/shared";
 
 export const GATEWAY_URL =
   process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:4020";
@@ -25,8 +25,8 @@ export const ARC_RPC_URL =
   "https://rpc.testnet.arc.network";
 
 export const VAULT_ADDRESS =
-  (process.env.NEXT_PUBLIC_ARCGATE_VAULT_ADDRESS as `0x${string}` | undefined) ??
-  ARCGATE_VAULT_ADDRESS;
+  (process.env.NEXT_PUBLIC_RECOIL_VAULT_ADDRESS as `0x${string}` | undefined) ??
+  RECOIL_VAULT_ADDRESS;
 
 export const USDC_ADDRESS =
   (process.env.NEXT_PUBLIC_ARC_USDC_ADDRESS as `0x${string}` | undefined) ??
@@ -127,7 +127,7 @@ export async function fetchWalletBalances(address: `0x${string}`) {
       }),
       publicClient.readContract({
         address: VAULT_ADDRESS,
-        abi: arcGateVaultAbi,
+        abi: recoilVaultAbi,
         functionName: "creatorBalances",
         args: [address],
       }),
@@ -157,7 +157,7 @@ export async function approveAndCreateOnChainSession(params: {
 
   const sessionTx = await wallet.writeContract({
     address: VAULT_ADDRESS,
-    abi: arcGateVaultAbi,
+    abi: recoilVaultAbi,
     functionName: "createSession",
     args: [
       params.sessionId,
@@ -178,7 +178,7 @@ export async function registerEndpointOnChain(params: {
   const wallet = getBrowserWalletClient(params.account);
   const txHash = await wallet.writeContract({
     address: VAULT_ADDRESS,
-    abi: arcGateVaultAbi,
+    abi: recoilVaultAbi,
     functionName: "registerEndpoint",
     args: [params.endpointId, params.pricePerCall],
   });
@@ -193,7 +193,7 @@ export async function refundSessionOnChain(params: {
   const wallet = getBrowserWalletClient(params.account);
   const txHash = await wallet.writeContract({
     address: VAULT_ADDRESS,
-    abi: arcGateVaultAbi,
+    abi: recoilVaultAbi,
     functionName: "refundSession",
     args: [params.sessionId],
   });
@@ -205,7 +205,7 @@ export async function withdrawCreatorEarningsOnChain(account: `0x${string}`) {
   const wallet = getBrowserWalletClient(account);
   const txHash = await wallet.writeContract({
     address: VAULT_ADDRESS,
-    abi: arcGateVaultAbi,
+    abi: recoilVaultAbi,
     functionName: "withdrawCreatorEarnings",
   });
   await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 25_000 });

@@ -17,7 +17,7 @@ import { MirrorCard } from "./MirrorCard";
 import { TopNav } from "./TopNav";
 
 export function LandingPage() {
-  const [compareWithArcGate, setCompareWithArcGate] = useState(true);
+  const [compareWithRecoil, setCompareWithRecoil] = useState(true);
 
   return (
     <div className="arc-daylight-bg relative min-h-screen overflow-hidden text-slate-900">
@@ -47,7 +47,7 @@ export function LandingPage() {
           </h1>
 
           <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-xl">
-            Paste your link, choose a price per use, and share your new ArcGate link.
+            Paste your link, choose a price per use, and share your new Recoil link.
             People and AI assistants pay a few cents every time they use it—no monthly
             subscriptions, no credit card barriers.
           </p>
@@ -95,7 +95,7 @@ export function LandingPage() {
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
                 Paste the link to your data or service and set your price—like $0.01 per
-                use. ArcGate automatically checks that your link is properly protected.
+                use. Recoil automatically checks that your link is properly protected.
               </p>
             </MirrorCard>
 
@@ -104,7 +104,7 @@ export function LandingPage() {
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <h3 className="mt-5 font-display text-xl font-bold text-slate-900">
-                2. Share your ArcGate link
+                2. Share your Recoil link
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
                 We generate a brand-new protected link for you. Anyone—or any AI
@@ -136,32 +136,32 @@ export function LandingPage() {
                   See the difference
                 </h2>
                 <p className="mt-1.5 text-sm text-slate-600">
-                  Compare calling a link directly vs. calling it through ArcGate.
+                  Compare calling a link directly vs. calling it through Recoil.
                 </p>
               </div>
 
               <div className="inline-flex rounded-2xl border border-slate-200 bg-slate-100/80 p-1">
                 <button
                   type="button"
-                  onClick={() => setCompareWithArcGate(false)}
+                  onClick={() => setCompareWithRecoil(false)}
                   className={`rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                    !compareWithArcGate
+                    !compareWithRecoil
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  Without ArcGate
+                  Without Recoil
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCompareWithArcGate(true)}
+                  onClick={() => setCompareWithRecoil(true)}
                   className={`rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                    compareWithArcGate
+                    compareWithRecoil
                       ? "bg-blue-600 text-white shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  With ArcGate
+                  With Recoil
                 </button>
               </div>
             </div>
@@ -169,27 +169,27 @@ export function LandingPage() {
             <div className="mt-8 grid items-center gap-6 md:grid-cols-2">
               <div
                 className={`rounded-2xl border p-6 transition-all duration-300 ${
-                  compareWithArcGate
+                  compareWithRecoil
                     ? "border-blue-200 bg-gradient-to-br from-blue-50/90 to-cyan-50/60"
                     : "border-rose-200 bg-rose-50/60"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  {compareWithArcGate ? (
+                  {compareWithRecoil ? (
                     <CheckCircle2 className="h-6 w-6 text-blue-600" />
                   ) : (
                     <XCircle className="h-6 w-6 text-rose-500" />
                   )}
                   <span className="font-display text-lg font-bold text-slate-900">
-                    {compareWithArcGate
+                    {compareWithRecoil
                       ? "Protected, Paid & Instant"
                       : "Blocked or Unpaid Access"}
                   </span>
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-slate-700">
-                  {compareWithArcGate
-                    ? "Callers use your ArcGate link with a small prepaid budget. Each successful request automatically pays $0.01 and delivers the live data in under a second."
-                    : "Without ArcGate, direct callers either hit a locked door with no easy way to pay $0.01, or access your link for free if it was left open."}
+                  {compareWithRecoil
+                    ? "Callers use your Recoil link with a small prepaid budget. Each successful request automatically pays $0.01 and delivers the live data in under a second."
+                    : "Without Recoil, direct callers either hit a locked door with no easy way to pay $0.01, or access your link for free if it was left open."}
                 </p>
               </div>
 
@@ -202,7 +202,7 @@ export function LandingPage() {
                     </span>
                   </div>
                   <span className="text-xs font-semibold text-blue-600">
-                    {compareWithArcGate ? "Included" : "Not available"}
+                    {compareWithRecoil ? "Included" : "Not available"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/90 px-5 py-4">
@@ -213,7 +213,7 @@ export function LandingPage() {
                     </span>
                   </div>
                   <span className="text-xs font-semibold text-emerald-600">
-                    {compareWithArcGate ? "Automatic" : "Requires monthly plan"}
+                    {compareWithRecoil ? "Automatic" : "Requires monthly plan"}
                   </span>
                 </div>
               </div>
@@ -228,8 +228,8 @@ export function LandingPage() {
               Try the full flow in 30 seconds.
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-base text-slate-600">
-              Add a link, get your protected ArcGate link, test it with and without
-              ArcGate, and watch a live payment go through.
+              Add a link, get your protected Recoil link, test it with and without
+              Recoil, and watch a live payment go through.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <Link

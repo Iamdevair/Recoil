@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import {ArcGateVault} from "../ArcGateVault.sol";
-import {ArcGateVaultTestBase} from "./ArcGateVault.Base.t.sol";
+import {RecoilVault} from "../RecoilVault.sol";
+import {RecoilVaultTestBase} from "./RecoilVault.Base.t.sol";
 
 /// Minimal ERC-1271 wallet that accepts exactly one pre-approved digest.
 contract Wallet1271 {
@@ -23,12 +23,12 @@ contract Wallet1271 {
     }
 }
 
-contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
+contract RecoilVaultSettleTest is RecoilVaultTestBase {
     // ---------------------------------------------------------------- settleCalls
     function test_SettleCalls_Happy() public {
         _openDefault();
         vm.expectEmit(true, false, false, true, address(vault));
-        emit ArcGateVault.CallsSettled(SID, 7, 7 * PRICE, RCPT);
+        emit RecoilVault.CallsSettled(SID, 7, 7 * PRICE, RCPT);
         _calls(SID, 7);
 
         assertEq(vault.getSession(SID).spent, 7 * PRICE);
@@ -48,7 +48,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         address[4] memory callers = [stranger, creator, buyer, owner];
         for (uint256 i; i < callers.length; i++) {
             vm.prank(callers[i]);
-            vm.expectRevert(ArcGateVault.UnauthorizedSettler.selector);
+            vm.expectRevert(RecoilVault.UnauthorizedSettler.selector);
             vault.settleCalls(SID, 1, RCPT);
         }
     }
@@ -57,7 +57,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _openDefault();
         uint256 over = MAX_SPEND / PRICE + 1;
         vm.prank(settler);
-        vm.expectRevert(abi.encodeWithSelector(ArcGateVault.SpendCapExceeded.selector, SID, over * PRICE, MAX_SPEND));
+        vm.expectRevert(abi.encodeWithSelector(RecoilVault.SpendCapExceeded.selector, SID, over * PRICE, MAX_SPEND));
         vault.settleCalls(SID, over, RCPT);
     }
 
@@ -66,7 +66,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _calls(SID, 999);
         uint256 remaining = MAX_SPEND - 999 * PRICE; // 1000 -> exactly one more call
         vm.prank(settler);
-        vm.expectRevert(abi.encodeWithSelector(ArcGateVault.SpendCapExceeded.selector, SID, 2 * PRICE, remaining));
+        vm.expectRevert(abi.encodeWithSelector(RecoilVault.SpendCapExceeded.selector, SID, 2 * PRICE, remaining));
         vault.settleCalls(SID, 2, RCPT);
         _calls(SID, 1);
     }
@@ -75,7 +75,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _openDefault();
         vm.prank(settler);
         vm.expectRevert(
-            abi.encodeWithSelector(ArcGateVault.SpendCapExceeded.selector, SID, type(uint256).max, MAX_SPEND)
+            abi.encodeWithSelector(RecoilVault.SpendCapExceeded.selector, SID, type(uint256).max, MAX_SPEND)
         );
         vault.settleCalls(SID, type(uint256).max, RCPT);
     }
@@ -83,13 +83,13 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
     function test_SettleCalls_RevertsZeroCount() public {
         _openDefault();
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidCallCount.selector);
+        vm.expectRevert(RecoilVault.InvalidCallCount.selector);
         vault.settleCalls(SID, 0, RCPT);
     }
 
     function test_SettleCalls_RevertsUnknownSession() public {
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.SessionNotFound.selector);
+        vm.expectRevert(RecoilVault.SessionNotFound.selector);
         vault.settleCalls(SID, 1, RCPT);
     }
 
@@ -98,7 +98,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         vm.prank(buyer);
         vault.refundSession(SID);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.SessionClosed.selector);
+        vm.expectRevert(RecoilVault.SessionClosed.selector);
         vault.settleCalls(SID, 1, RCPT);
     }
 
@@ -111,12 +111,12 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
 
         vm.warp(exp);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.SessionExpired.selector);
+        vm.expectRevert(RecoilVault.SessionExpired.selector);
         vault.settleCalls(SID, 1, RCPT);
 
         vm.warp(exp + 100);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.SessionExpired.selector);
+        vm.expectRevert(RecoilVault.SessionExpired.selector);
         vault.settleCalls(SID, 1, RCPT);
     }
 
@@ -146,7 +146,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _openDefault();
         bytes memory sig = _sign(buyerPk, SID, 400_000, 1);
         vm.expectEmit(true, false, false, true, address(vault));
-        emit ArcGateVault.VoucherSettled(SID, 400_000, 400_000, 1, RCPT);
+        emit RecoilVault.VoucherSettled(SID, 400_000, 400_000, 1, RCPT);
         vm.prank(settler);
         vault.settleWithVoucher(SID, 400_000, 1, RCPT, sig);
 
@@ -168,7 +168,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _voucher(SID, 100_000, 1);
         bytes memory sig = _sign(buyerPk, SID, 350_000, 5); // nonce may skip, must increase
         vm.expectEmit(true, false, false, true, address(vault));
-        emit ArcGateVault.VoucherSettled(SID, 350_000, 250_000, 5, RCPT);
+        emit RecoilVault.VoucherSettled(SID, 350_000, 250_000, 5, RCPT);
         vm.prank(settler);
         vault.settleWithVoucher(SID, 350_000, 5, RCPT, sig);
         assertEq(vault.creatorBalances(creator), 350_000);
@@ -179,11 +179,11 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _openDefault();
         bytes memory sig = _sign(buyerPk, SID, 1_000, 1);
         vm.prank(stranger);
-        vm.expectRevert(abi.encodeWithSelector(ArcGateVault.UnauthorizedSettlementCaller.selector, stranger));
+        vm.expectRevert(abi.encodeWithSelector(RecoilVault.UnauthorizedSettlementCaller.selector, stranger));
         vault.settleWithVoucher(SID, 1_000, 1, RCPT, sig);
 
         vm.prank(buyer);
-        vm.expectRevert(abi.encodeWithSelector(ArcGateVault.UnauthorizedSettlementCaller.selector, buyer));
+        vm.expectRevert(abi.encodeWithSelector(RecoilVault.UnauthorizedSettlementCaller.selector, buyer));
         vault.settleWithVoucher(SID, 1_000, 1, RCPT, sig);
     }
 
@@ -192,7 +192,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         uint256 cum = MAX_SPEND + 1;
         bytes memory sig = _sign(buyerPk, SID, cum, 1);
         vm.prank(settler);
-        vm.expectRevert(abi.encodeWithSelector(ArcGateVault.SpendCapExceeded.selector, SID, cum, MAX_SPEND));
+        vm.expectRevert(abi.encodeWithSelector(RecoilVault.SpendCapExceeded.selector, SID, cum, MAX_SPEND));
         vault.settleWithVoucher(SID, cum, 1, RCPT, sig);
     }
 
@@ -203,7 +203,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         bytes memory sig = _sign(buyerPk, SID, cum, 1);
         vm.prank(settler);
         vm.expectRevert(
-            abi.encodeWithSelector(ArcGateVault.SpendCapExceeded.selector, SID, cum - 100_000, MAX_SPEND - 100_000)
+            abi.encodeWithSelector(RecoilVault.SpendCapExceeded.selector, SID, cum - 100_000, MAX_SPEND - 100_000)
         );
         vault.settleWithVoucher(SID, cum, 1, RCPT, sig);
     }
@@ -212,18 +212,18 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _openDefault();
         bytes memory sig0 = _sign(buyerPk, SID, 0, 1);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidCumulativeAmount.selector);
+        vm.expectRevert(RecoilVault.InvalidCumulativeAmount.selector);
         vault.settleWithVoucher(SID, 0, 1, RCPT, sig0);
 
         _voucher(SID, 500, 1);
         bytes memory sigEq = _sign(buyerPk, SID, 500, 2);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidCumulativeAmount.selector);
+        vm.expectRevert(RecoilVault.InvalidCumulativeAmount.selector);
         vault.settleWithVoucher(SID, 500, 2, RCPT, sigEq);
 
         bytes memory sigLow = _sign(buyerPk, SID, 400, 3);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidCumulativeAmount.selector);
+        vm.expectRevert(RecoilVault.InvalidCumulativeAmount.selector);
         vault.settleWithVoucher(SID, 400, 3, RCPT, sigLow);
     }
 
@@ -231,7 +231,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _openDefault();
         bytes memory sig = _sign(buyerPk, SID, 500, 0);
         vm.prank(settler);
-        vm.expectRevert(abi.encodeWithSelector(ArcGateVault.InvalidNonce.selector, SID, 0, 0));
+        vm.expectRevert(abi.encodeWithSelector(RecoilVault.InvalidNonce.selector, SID, 0, 0));
         vault.settleWithVoucher(SID, 500, 0, RCPT, sig);
     }
 
@@ -243,19 +243,19 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
 
         // exact replay: cumulative no longer exceeds spent -> InvalidCumulativeAmount
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidCumulativeAmount.selector);
+        vm.expectRevert(RecoilVault.InvalidCumulativeAmount.selector);
         vault.settleWithVoucher(SID, 500, 3, RCPT, sig);
 
         // higher cumulative, same nonce
         bytes memory sigSame = _sign(buyerPk, SID, 600, 3);
         vm.prank(settler);
-        vm.expectRevert(abi.encodeWithSelector(ArcGateVault.InvalidNonce.selector, SID, 3, 3));
+        vm.expectRevert(abi.encodeWithSelector(RecoilVault.InvalidNonce.selector, SID, 3, 3));
         vault.settleWithVoucher(SID, 600, 3, RCPT, sigSame);
 
         // higher cumulative, lower nonce
         bytes memory sigLow = _sign(buyerPk, SID, 600, 2);
         vm.prank(settler);
-        vm.expectRevert(abi.encodeWithSelector(ArcGateVault.InvalidNonce.selector, SID, 2, 3));
+        vm.expectRevert(abi.encodeWithSelector(RecoilVault.InvalidNonce.selector, SID, 2, 3));
         vault.settleWithVoucher(SID, 600, 2, RCPT, sigLow);
     }
 
@@ -264,7 +264,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         (, uint256 otherPk) = makeAddrAndKey("attacker");
         bytes memory sig = _sign(otherPk, SID, 500, 1);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidSignature.selector);
+        vm.expectRevert(RecoilVault.InvalidSignature.selector);
         vault.settleWithVoucher(SID, 500, 1, RCPT, sig);
     }
 
@@ -272,7 +272,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _openDefault();
         bytes memory sig = _sign(buyerPk, SID, 500, 1);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidSignature.selector);
+        vm.expectRevert(RecoilVault.InvalidSignature.selector);
         vault.settleWithVoucher(SID, 501, 1, RCPT, sig);
     }
 
@@ -280,7 +280,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _openDefault();
         bytes memory sig = _sign(buyerPk, SID, 500, 1);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidSignature.selector);
+        vm.expectRevert(RecoilVault.InvalidSignature.selector);
         vault.settleWithVoucher(SID, 500, 2, RCPT, sig);
     }
 
@@ -290,18 +290,18 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _open(sid2, MAX_SPEND);
         bytes memory sig = _sign(buyerPk, sid2, 500, 1);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidSignature.selector);
+        vm.expectRevert(RecoilVault.InvalidSignature.selector);
         vault.settleWithVoucher(SID, 500, 1, RCPT, sig);
     }
 
     function test_Voucher_RevertsMalformedOrEmptySignature() public {
         _openDefault();
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidSignature.selector);
+        vm.expectRevert(RecoilVault.InvalidSignature.selector);
         vault.settleWithVoucher(SID, 500, 1, RCPT, "");
 
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidSignature.selector);
+        vm.expectRevert(RecoilVault.InvalidSignature.selector);
         vault.settleWithVoucher(SID, 500, 1, RCPT, new bytes(65));
     }
 
@@ -310,14 +310,14 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         bytes memory sig = _sign(buyerPk, SID, 500, 1);
         vm.chainId(block.chainid + 1);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidSignature.selector);
+        vm.expectRevert(RecoilVault.InvalidSignature.selector);
         vault.settleWithVoucher(SID, 500, 1, RCPT, sig);
     }
 
     function test_Voucher_RevertsUnknownClosedExpired() public {
         bytes memory sigNone = _sign(buyerPk, SID, 500, 1);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.SessionNotFound.selector);
+        vm.expectRevert(RecoilVault.SessionNotFound.selector);
         vault.settleWithVoucher(SID, 500, 1, RCPT, sigNone);
 
         _openDefault();
@@ -326,14 +326,14 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
 
         vm.warp(exp);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.SessionExpired.selector);
+        vm.expectRevert(RecoilVault.SessionExpired.selector);
         vault.settleWithVoucher(SID, 500, 1, RCPT, sig);
         vm.warp(exp - 10);
 
         vm.prank(buyer);
         vault.refundSession(SID);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.SessionClosed.selector);
+        vm.expectRevert(RecoilVault.SessionClosed.selector);
         vault.settleWithVoucher(SID, 500, 1, RCPT, sig);
     }
 
@@ -362,7 +362,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
 
         // a different digest is rejected by the wallet
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidSignature.selector);
+        vm.expectRevert(RecoilVault.InvalidSignature.selector);
         vault.settleWithVoucher(SID, 700, 2, RCPT, hex"1234");
     }
 
@@ -372,7 +372,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _calls(SID, 100); // 100_000
         bytes memory sig = _sign(buyerPk, SID, 300_000, 1);
         vm.expectEmit(true, false, false, true, address(vault));
-        emit ArcGateVault.VoucherSettled(SID, 300_000, 200_000, 1, RCPT);
+        emit RecoilVault.VoucherSettled(SID, 300_000, 200_000, 1, RCPT);
         vm.prank(settler);
         vault.settleWithVoucher(SID, 300_000, 1, RCPT, sig);
 
@@ -385,7 +385,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _calls(SID, 100);
         bytes memory sig = _sign(buyerPk, SID, 100_000, 1);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidCumulativeAmount.selector);
+        vm.expectRevert(RecoilVault.InvalidCumulativeAmount.selector);
         vault.settleWithVoucher(SID, 100_000, 1, RCPT, sig);
     }
 
@@ -395,7 +395,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _calls(SID, 100); // exactly to cap
         assertEq(vault.getSession(SID).spent, MAX_SPEND);
         vm.prank(settler);
-        vm.expectRevert(abi.encodeWithSelector(ArcGateVault.SpendCapExceeded.selector, SID, PRICE, 0));
+        vm.expectRevert(abi.encodeWithSelector(RecoilVault.SpendCapExceeded.selector, SID, PRICE, 0));
         vault.settleCalls(SID, 1, RCPT);
         assertEq(vault.creatorBalances(creator), MAX_SPEND);
     }
@@ -411,7 +411,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         _credit(1_000_000);
         uint256 vaultBefore = usdc.balanceOf(address(vault));
         vm.expectEmit(true, false, false, true, address(vault));
-        emit ArcGateVault.CreatorWithdrawn(creator, 950_000, 50_000);
+        emit RecoilVault.CreatorWithdrawn(creator, 950_000, 50_000);
         vm.prank(creator);
         vault.withdrawCreatorEarnings();
 
@@ -424,7 +424,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
     function test_Withdraw_Below20UnitsPaysZeroFee() public {
         _credit(19);
         vm.expectEmit(true, false, false, true, address(vault));
-        emit ArcGateVault.CreatorWithdrawn(creator, 19, 0);
+        emit RecoilVault.CreatorWithdrawn(creator, 19, 0);
         vm.prank(creator);
         vault.withdrawCreatorEarnings();
         assertEq(usdc.balanceOf(creator), 19);
@@ -441,14 +441,14 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
 
     function test_Withdraw_RevertsNoEarningsAndDoubleWithdraw() public {
         vm.prank(stranger);
-        vm.expectRevert(ArcGateVault.NoEarnings.selector);
+        vm.expectRevert(RecoilVault.NoEarnings.selector);
         vault.withdrawCreatorEarnings();
 
         _credit(1_000);
         vm.prank(creator);
         vault.withdrawCreatorEarnings();
         vm.prank(creator);
-        vm.expectRevert(ArcGateVault.NoEarnings.selector);
+        vm.expectRevert(RecoilVault.NoEarnings.selector);
         vault.withdrawCreatorEarnings();
     }
 
@@ -468,7 +468,7 @@ contract ArcGateVaultSettleTest is ArcGateVaultTestBase {
         vault.registerEndpoint(EP2, 10);
         _credit(1_000);
         vm.prank(creator2);
-        vm.expectRevert(ArcGateVault.NoEarnings.selector);
+        vm.expectRevert(RecoilVault.NoEarnings.selector);
         vault.withdrawCreatorEarnings();
         assertEq(vault.creatorBalances(creator), 1_000);
     }

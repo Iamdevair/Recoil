@@ -2,11 +2,11 @@
 pragma solidity ^0.8.20;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import {ArcGateVault} from "../ArcGateVault.sol";
-import {ArcGateVaultTestBase} from "./ArcGateVault.Base.t.sol";
+import {RecoilVault} from "../RecoilVault.sol";
+import {RecoilVaultTestBase} from "./RecoilVault.Base.t.sol";
 
 /// Constructor, ownership, endpoints, sessions, refunds, views.
-contract ArcGateVaultTest is ArcGateVaultTestBase {
+contract RecoilVaultTest is RecoilVaultTestBase {
     // ---------------------------------------------------------------- constructor
     function test_Constructor_SetsState() public view {
         assertEq(address(vault.usdc()), address(usdc));
@@ -22,25 +22,25 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
     }
 
     function test_Constructor_RevertsOnZeroUsdc() public {
-        vm.expectRevert(ArcGateVault.ZeroAddress.selector);
-        new ArcGateVault(address(0), treasury, settler);
+        vm.expectRevert(RecoilVault.ZeroAddress.selector);
+        new RecoilVault(address(0), treasury, settler);
     }
 
     function test_Constructor_RevertsOnZeroTreasury() public {
-        vm.expectRevert(ArcGateVault.ZeroAddress.selector);
-        new ArcGateVault(address(usdc), address(0), settler);
+        vm.expectRevert(RecoilVault.ZeroAddress.selector);
+        new RecoilVault(address(usdc), address(0), settler);
     }
 
     function test_Constructor_RevertsOnZeroSettler() public {
-        vm.expectRevert(ArcGateVault.ZeroAddress.selector);
-        new ArcGateVault(address(usdc), treasury, address(0));
+        vm.expectRevert(RecoilVault.ZeroAddress.selector);
+        new RecoilVault(address(usdc), treasury, address(0));
     }
 
     function test_DomainSeparator_MatchesEip712() public view {
         bytes32 expected = keccak256(
             abi.encode(
                 keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
-                keccak256("ArcGateVault"),
+                keccak256("RecoilVault"),
                 keccak256("1"),
                 block.chainid,
                 address(vault)
@@ -85,7 +85,7 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
 
     function test_RenounceOwnership_RevertsForOwner() public {
         vm.prank(owner);
-        vm.expectRevert(ArcGateVault.RenounceDisabled.selector);
+        vm.expectRevert(RecoilVault.RenounceDisabled.selector);
         vault.renounceOwnership();
         assertEq(vault.owner(), owner);
     }
@@ -100,7 +100,7 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
     function test_SetTreasury_Happy() public {
         address t = makeAddr("t2");
         vm.expectEmit(true, true, false, false, address(vault));
-        emit ArcGateVault.TreasuryUpdated(treasury, t);
+        emit RecoilVault.TreasuryUpdated(treasury, t);
         vm.prank(owner);
         vault.setTreasury(t);
         assertEq(vault.treasury(), t);
@@ -108,7 +108,7 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
 
     function test_SetTreasury_RevertsZeroAndNonOwner() public {
         vm.prank(owner);
-        vm.expectRevert(ArcGateVault.ZeroAddress.selector);
+        vm.expectRevert(RecoilVault.ZeroAddress.selector);
         vault.setTreasury(address(0));
 
         vm.prank(stranger);
@@ -119,7 +119,7 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
     function test_SetSettler_Happy() public {
         address s = makeAddr("s2");
         vm.expectEmit(true, true, false, false, address(vault));
-        emit ArcGateVault.SettlerUpdated(settler, s);
+        emit RecoilVault.SettlerUpdated(settler, s);
         vm.prank(owner);
         vault.setSettler(s);
         assertEq(vault.settler(), s);
@@ -127,13 +127,13 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
         // old settler no longer authorized
         _openDefault();
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.UnauthorizedSettler.selector);
+        vm.expectRevert(RecoilVault.UnauthorizedSettler.selector);
         vault.settleCalls(SID, 1, RCPT);
     }
 
     function test_SetSettler_RevertsZeroAndNonOwner() public {
         vm.prank(owner);
-        vm.expectRevert(ArcGateVault.ZeroAddress.selector);
+        vm.expectRevert(RecoilVault.ZeroAddress.selector);
         vault.setSettler(address(0));
 
         vm.prank(stranger);
@@ -144,11 +144,11 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
     // ---------------------------------------------------------------- endpoints
     function test_RegisterEndpoint_Happy() public {
         vm.expectEmit(true, true, false, true, address(vault));
-        emit ArcGateVault.EndpointRegistered(EP2, creator2, 77);
+        emit RecoilVault.EndpointRegistered(EP2, creator2, 77);
         vm.prank(creator2);
         vault.registerEndpoint(EP2, 77);
 
-        ArcGateVault.Endpoint memory e = vault.getEndpoint(EP2);
+        RecoilVault.Endpoint memory e = vault.getEndpoint(EP2);
         assertEq(e.creator, creator2);
         assertEq(e.pricePerCall, 77);
         assertTrue(e.active);
@@ -156,21 +156,21 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
 
     function test_RegisterEndpoint_RevertsDuplicateAndZeroPrice() public {
         vm.prank(stranger);
-        vm.expectRevert(ArcGateVault.EndpointAlreadyRegistered.selector);
+        vm.expectRevert(RecoilVault.EndpointAlreadyRegistered.selector);
         vault.registerEndpoint(EP, 5);
 
         vm.prank(creator2);
-        vm.expectRevert(ArcGateVault.InvalidPrice.selector);
+        vm.expectRevert(RecoilVault.InvalidPrice.selector);
         vault.registerEndpoint(EP2, 0);
     }
 
     function test_UpdateEndpoint_Happy() public {
         vm.expectEmit(true, false, false, true, address(vault));
-        emit ArcGateVault.EndpointUpdated(EP, 2_000, false);
+        emit RecoilVault.EndpointUpdated(EP, 2_000, false);
         vm.prank(creator);
         vault.updateEndpoint(EP, 2_000, false);
 
-        ArcGateVault.Endpoint memory e = vault.getEndpoint(EP);
+        RecoilVault.Endpoint memory e = vault.getEndpoint(EP);
         assertEq(e.pricePerCall, 2_000);
         assertFalse(e.active);
         assertEq(e.creator, creator);
@@ -178,22 +178,22 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
 
     function test_UpdateEndpoint_RevertsNonCreator() public {
         vm.prank(stranger);
-        vm.expectRevert(ArcGateVault.UnauthorizedCreator.selector);
+        vm.expectRevert(RecoilVault.UnauthorizedCreator.selector);
         vault.updateEndpoint(EP, 5, true);
     }
 
     function test_UpdateEndpoint_RevertsUnregisteredAndZeroPrice() public {
         vm.prank(creator);
-        vm.expectRevert(ArcGateVault.EndpointNotRegistered.selector);
+        vm.expectRevert(RecoilVault.EndpointNotRegistered.selector);
         vault.updateEndpoint(EP2, 5, true);
 
         vm.prank(creator);
-        vm.expectRevert(ArcGateVault.InvalidPrice.selector);
+        vm.expectRevert(RecoilVault.InvalidPrice.selector);
         vault.updateEndpoint(EP, 0, true);
     }
 
     function test_GetEndpoint_UnregisteredIsZero() public view {
-        ArcGateVault.Endpoint memory e = vault.getEndpoint(EP2);
+        RecoilVault.Endpoint memory e = vault.getEndpoint(EP2);
         assertEq(e.creator, address(0));
         assertEq(e.pricePerCall, 0);
         assertFalse(e.active);
@@ -203,11 +203,11 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
     function test_CreateSession_Happy() public {
         uint64 exp = _expiry();
         vm.expectEmit(true, true, true, true, address(vault));
-        emit ArcGateVault.SessionCreated(SID, buyer, EP, MAX_SPEND, exp);
+        emit RecoilVault.SessionCreated(SID, buyer, EP, MAX_SPEND, exp);
         vm.prank(buyer);
         vault.createSession(SID, EP, MAX_SPEND, exp);
 
-        ArcGateVault.Session memory s = vault.getSession(SID);
+        RecoilVault.Session memory s = vault.getSession(SID);
         assertEq(s.buyer, buyer);
         assertEq(s.endpointId, EP);
         assertEq(s.maxSpend, MAX_SPEND);
@@ -222,14 +222,14 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
     function test_CreateSession_RevertsDuplicateId() public {
         _openDefault();
         vm.prank(buyer);
-        vm.expectRevert(ArcGateVault.SessionAlreadyExists.selector);
+        vm.expectRevert(RecoilVault.SessionAlreadyExists.selector);
         vault.createSession(SID, EP, MAX_SPEND, _expiry());
     }
 
     function test_CreateSession_RevertsUnregisteredEndpoint() public {
         uint64 exp = _expiry();
         vm.prank(buyer);
-        vm.expectRevert(ArcGateVault.EndpointNotRegistered.selector);
+        vm.expectRevert(RecoilVault.EndpointNotRegistered.selector);
         vault.createSession(SID, EP2, MAX_SPEND, exp);
     }
 
@@ -238,25 +238,25 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
         vault.updateEndpoint(EP, PRICE, false);
         uint64 exp = _expiry();
         vm.prank(buyer);
-        vm.expectRevert(ArcGateVault.EndpointInactive.selector);
+        vm.expectRevert(RecoilVault.EndpointInactive.selector);
         vault.createSession(SID, EP, MAX_SPEND, exp);
     }
 
     function test_CreateSession_RevertsZeroMaxSpend() public {
         uint64 exp = _expiry();
         vm.prank(buyer);
-        vm.expectRevert(ArcGateVault.InvalidMaxSpend.selector);
+        vm.expectRevert(RecoilVault.InvalidMaxSpend.selector);
         vault.createSession(SID, EP, 0, exp);
     }
 
     function test_CreateSession_RevertsPastOrCurrentExpiry() public {
         uint64 nowTs = uint64(block.timestamp);
         vm.prank(buyer);
-        vm.expectRevert(ArcGateVault.InvalidExpiry.selector);
+        vm.expectRevert(RecoilVault.InvalidExpiry.selector);
         vault.createSession(SID, EP, MAX_SPEND, nowTs);
 
         vm.prank(buyer);
-        vm.expectRevert(ArcGateVault.InvalidExpiry.selector);
+        vm.expectRevert(RecoilVault.InvalidExpiry.selector);
         vault.createSession(SID, EP, MAX_SPEND, nowTs - 1);
     }
 
@@ -272,14 +272,14 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
         vm.prank(buyer);
         vault.refundSession(SID);
         vm.prank(buyer);
-        vm.expectRevert(ArcGateVault.SessionAlreadyExists.selector);
+        vm.expectRevert(RecoilVault.SessionAlreadyExists.selector);
         vault.createSession(SID, EP, MAX_SPEND, _expiry());
     }
 
     function test_CreateSession5_Happy() public {
         uint64 exp = _expiry();
         vm.expectEmit(true, true, true, true, address(vault));
-        emit ArcGateVault.SessionCreated(SID, buyer, EP, MAX_SPEND, exp);
+        emit RecoilVault.SessionCreated(SID, buyer, EP, MAX_SPEND, exp);
         vm.prank(buyer);
         vault.createSession(SID, EP, MAX_SPEND, exp, PRICE); // exactly at cap
         assertEq(vault.getSession(SID).buyer, buyer);
@@ -290,7 +290,7 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
     function test_CreateSession5_RevertsPriceAboveMax() public {
         uint64 exp = _expiry();
         vm.prank(buyer);
-        vm.expectRevert(abi.encodeWithSelector(ArcGateVault.PriceAboveMax.selector, PRICE, PRICE - 1));
+        vm.expectRevert(abi.encodeWithSelector(RecoilVault.PriceAboveMax.selector, PRICE, PRICE - 1));
         vault.createSession(SID, EP, MAX_SPEND, exp, PRICE - 1);
     }
 
@@ -299,18 +299,18 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
         vault.updateEndpoint(EP, PRICE * 10, true);
         uint64 exp = _expiry();
         vm.prank(buyer);
-        vm.expectRevert(abi.encodeWithSelector(ArcGateVault.PriceAboveMax.selector, PRICE * 10, PRICE));
+        vm.expectRevert(abi.encodeWithSelector(RecoilVault.PriceAboveMax.selector, PRICE * 10, PRICE));
         vault.createSession(SID, EP, MAX_SPEND, exp, PRICE);
     }
 
     function test_CreateSession5_InheritsBaseValidations() public {
         uint64 exp = _expiry();
         vm.prank(buyer);
-        vm.expectRevert(ArcGateVault.EndpointNotRegistered.selector);
+        vm.expectRevert(RecoilVault.EndpointNotRegistered.selector);
         vault.createSession(SID, EP2, MAX_SPEND, exp, 1);
 
         vm.prank(buyer);
-        vm.expectRevert(ArcGateVault.InvalidMaxSpend.selector);
+        vm.expectRevert(RecoilVault.InvalidMaxSpend.selector);
         vault.createSession(SID, EP, 0, exp, PRICE);
     }
 
@@ -319,7 +319,7 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
         _openDefault();
         uint256 before = usdc.balanceOf(buyer);
         vm.expectEmit(true, true, false, true, address(vault));
-        emit ArcGateVault.SessionRefunded(SID, buyer, MAX_SPEND);
+        emit RecoilVault.SessionRefunded(SID, buyer, MAX_SPEND);
         vm.prank(buyer);
         vault.refundSession(SID);
 
@@ -334,7 +334,7 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
         _calls(SID, 100); // 100_000 spent
         uint256 before = usdc.balanceOf(buyer);
         vm.expectEmit(true, true, false, true, address(vault));
-        emit ArcGateVault.SessionRefunded(SID, buyer, MAX_SPEND - 100_000);
+        emit RecoilVault.SessionRefunded(SID, buyer, MAX_SPEND - 100_000);
         vm.prank(buyer);
         vault.refundSession(SID);
 
@@ -358,7 +358,7 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
         _voucher(SID, MAX_SPEND, 1);
         uint256 before = usdc.balanceOf(buyer);
         vm.expectEmit(true, true, false, true, address(vault));
-        emit ArcGateVault.SessionRefunded(SID, buyer, 0);
+        emit RecoilVault.SessionRefunded(SID, buyer, 0);
         vm.prank(buyer);
         vault.refundSession(SID);
         assertEq(usdc.balanceOf(buyer), before);
@@ -368,17 +368,17 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
     function test_Refund_RevertsNonBuyer() public {
         _openDefault();
         vm.prank(stranger);
-        vm.expectRevert(ArcGateVault.UnauthorizedBuyer.selector);
+        vm.expectRevert(RecoilVault.UnauthorizedBuyer.selector);
         vault.refundSession(SID);
 
         vm.prank(creator);
-        vm.expectRevert(ArcGateVault.UnauthorizedBuyer.selector);
+        vm.expectRevert(RecoilVault.UnauthorizedBuyer.selector);
         vault.refundSession(SID);
     }
 
     function test_Refund_RevertsUnknownSession() public {
         vm.prank(buyer);
-        vm.expectRevert(ArcGateVault.SessionNotFound.selector);
+        vm.expectRevert(RecoilVault.SessionNotFound.selector);
         vault.refundSession(SID);
     }
 
@@ -387,7 +387,7 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
         vm.prank(buyer);
         vault.refundSession(SID);
         vm.prank(buyer);
-        vm.expectRevert(ArcGateVault.SessionClosed.selector);
+        vm.expectRevert(RecoilVault.SessionClosed.selector);
         vault.refundSession(SID);
     }
 
@@ -400,7 +400,7 @@ contract ArcGateVaultTest is ArcGateVaultTestBase {
     }
 
     function test_GetSession_UnknownIsZero() public view {
-        ArcGateVault.Session memory s = vault.getSession(SID);
+        RecoilVault.Session memory s = vault.getSession(SID);
         assertEq(s.buyer, address(0));
         assertEq(s.maxSpend, 0);
     }

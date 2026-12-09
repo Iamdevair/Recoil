@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import {
-  ARCGATE_VAULT_ADDRESS,
+  RECOIL_VAULT_ADDRESS,
   ARC_TESTNET_CHAIN_ID,
   formatUsdc,
   type EndpointRecord,
   type McpToolDefinition,
-} from "@arcgate/shared";
-import type { ArcGateStore } from "../services/store.js";
+} from "@recoil/shared";
+import type { RecoilStore } from "../services/store.js";
 
 export function buildMcpToolDefinition(ep: EndpointRecord): McpToolDefinition {
   const priceUsd = formatUsdc(ep.pricePerCallUsdc);
@@ -25,7 +25,7 @@ export function buildMcpToolDefinition(ep: EndpointRecord): McpToolDefinition {
     annotations: {
       pricePerCallUsdc: ep.pricePerCallUsdc,
       endpointSlug: ep.slug,
-      vaultAddress: ARCGATE_VAULT_ADDRESS,
+      vaultAddress: RECOIL_VAULT_ADDRESS,
     },
   };
 }
@@ -35,18 +35,18 @@ export function buildOpenApiSpec(ep: EndpointRecord, gatewayOrigin: string) {
   return {
     openapi: "3.1.0",
     info: {
-      title: `ArcGate — ${ep.name}`,
+      title: `Recoil — ${ep.name}`,
       version: "1.0.0",
       description: `${ep.description} Metered at $${formatUsdc(ep.pricePerCallUsdc)} USDC per 2xx call on Arc Testnet (Chain ${ARC_TESTNET_CHAIN_ID}).`,
     },
     servers: [{ url: gatewayOrigin }],
     components: {
       securitySchemes: {
-        ArcGateSessionKey: {
+        RecoilSessionKey: {
           type: "http",
           scheme: "bearer",
           bearerFormat: "JWT",
-          description: "Scoped ArcGate Session Sub-Key bound to an on-chain USDC spending mandate.",
+          description: "Scoped Recoil Session Sub-Key bound to an on-chain USDC spending mandate.",
         },
       },
     },
@@ -55,14 +55,14 @@ export function buildOpenApiSpec(ep: EndpointRecord, gatewayOrigin: string) {
         [methodKey]: {
           operationId: ep.slug,
           summary: ep.name,
-          security: [{ ArcGateSessionKey: [] }],
+          security: [{ RecoilSessionKey: [] }],
           responses: {
             "200": {
               description: "Successful 2xx response (billable)",
             },
             "402": {
               description:
-                "Payment Required — returns x402 challenge headers pointing to ArcGateVault on Arc Testnet",
+                "Payment Required — returns x402 challenge headers pointing to RecoilVault on Arc Testnet",
             },
           },
         },
@@ -72,7 +72,7 @@ export function buildOpenApiSpec(ep: EndpointRecord, gatewayOrigin: string) {
 }
 
 export function createManifestRoutes(opts: {
-  store: ArcGateStore;
+  store: RecoilStore;
   gatewayOrigin: string;
 }) {
   const router = new Hono();
@@ -88,10 +88,10 @@ export function createManifestRoutes(opts: {
     if (!ep) return c.json({ error: "Endpoint not found" }, 404);
     return c.json({
       server: {
-        name: "arcgate-mcp-gateway",
+        name: "recoil-mcp-gateway",
         url: `${opts.gatewayOrigin}/mcp`,
         transport: "streamable-http",
-        authHeader: "Authorization: Bearer <ARCGATE_SESSION_SUBKEY>",
+        authHeader: "Authorization: Bearer <RECOIL_SESSION_SUBKEY>",
       },
       tool: buildMcpToolDefinition(ep),
     });

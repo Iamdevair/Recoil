@@ -5,7 +5,7 @@ import type {
   CallReceipt,
   EndpointRecord,
   SessionMandate,
-} from "@arcgate/shared";
+} from "@recoil/shared";
 
 export interface ApiCatalogEntry {
   hostKey: string;
@@ -35,7 +35,7 @@ export function extractHostKey(rawUrl: string): string | null {
   }
 }
 
-export class ArcGateStore {
+export class RecoilStore {
   private endpoints = new Map<string, EndpointRecord>();
   private sessions = new Map<string, SessionMandate>();
   private receipts: CallReceipt[] = [];
@@ -230,5 +230,5 @@ export class ArcGateStore {
 }
 
 export function deriveEndpointId(slug: string): `0x${string}` {
-  return keccak256(toBytes(`arcgate:endpoint:${slug}`));
+  return keccak256(toBytes(`recoil:endpoint:${slug}`));
 }

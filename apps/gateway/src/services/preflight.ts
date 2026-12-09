@@ -1,4 +1,4 @@
-import type { HttpMethod, PreflightResult } from "@arcgate/shared";
+import type { HttpMethod, PreflightResult } from "@recoil/shared";
 
 export interface PreflightOptions {
   originUrl: string;
@@ -55,7 +55,7 @@ export async function runOriginLockPreflight(
   const {
     originUrl,
     method,
-    authHeader = "x-arcgate-secret",
+    authHeader = "x-recoil-secret",
     authSecret,
     keyInUrl = false,
     sampleInput,
@@ -103,7 +103,7 @@ export async function runOriginLockPreflight(
       const res = await fetchImpl(targetUrl, {
         method,
         headers: {
-          "user-agent": "ArcGate-Verifier/1.0",
+          "user-agent": "Recoil-Verifier/1.0",
           ...(hasBody ? { "content-type": "application/json" } : {}),
         },
         ...(hasBody ? { body: bodyPayload } : {}),
@@ -134,7 +134,7 @@ export async function runOriginLockPreflight(
           httpStatus: res.status,
           checkedUrl: originUrl,
           method,
-          reason: `Verified private API (${detectedFields.length} fields detected). Your URL key will stay hidden behind ArcGate.`,
+          reason: `Verified private API (${detectedFields.length} fields detected). Your URL key will stay hidden behind Recoil.`,
           checkedAt,
           verifiedApi: true,
           isJsonApi,
@@ -157,7 +157,7 @@ export async function runOriginLockPreflight(
     const res = await fetchImpl(targetUrl, {
       method,
       headers: {
-        "user-agent": "ArcGate-Verifier/1.0",
+        "user-agent": "Recoil-Verifier/1.0",
         ...(hasBody ? { "content-type": "application/json" } : {}),
       },
       ...(hasBody ? { body: bodyPayload } : {}),
@@ -194,7 +194,7 @@ export async function runOriginLockPreflight(
       const authRes = await fetchImpl(targetUrl, {
         method,
         headers: {
-          "user-agent": "ArcGate-Verifier/1.0",
+          "user-agent": "Recoil-Verifier/1.0",
           [authHeader]: authSecret,
           ...(hasBody ? { "content-type": "application/json" } : {}),
         },

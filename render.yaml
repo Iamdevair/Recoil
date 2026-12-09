@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: arcgate-gateway
+    name: recoil-gateway
     runtime: node
     plan: free
     buildCommand: npm install
@@ -9,19 +9,19 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "20"
-      - key: ARCGATE_VAULT_ADDRESS
+      - key: RECOIL_VAULT_ADDRESS
         value: "0xbfb61cf89c1d1c707d8bd565997b3c1ab2d881fc"
       - key: ARC_USDC_ADDRESS
         value: "0x3600000000000000000000000000000000000000"
-      - key: ARCGATE_TREASURY_ADDRESS
+      - key: RECOIL_TREASURY_ADDRESS
         value: "0x0419a58643Cb9bFA1667FAbf2456E3f36c2fcA62"
       - key: ARC_TESTNET_RPC_URL
         sync: false
-      - key: ARCGATE_JWT_SECRET
+      - key: RECOIL_JWT_SECRET
         generateValue: true
-      - key: ARCGATE_RECEIPT_SECRET
+      - key: RECOIL_RECEIPT_SECRET
         generateValue: true
       - key: DEMO_ORIGIN_SECRET
-        value: "arcgate-demo-origin-lock-secret"
+        value: "recoil-demo-origin-lock-secret"
       - key: SETTLER_PRIVATE_KEY
         sync: false

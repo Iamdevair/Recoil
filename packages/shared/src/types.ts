@@ -23,7 +23,7 @@ export interface EndpointRecord {
   creator: `0x${string}`;
   originUrl: string;
   method: HttpMethod;
-  /** Header name used to authenticate against the creator origin (e.g. x-arcgate-secret, x-api-key, Authorization) */
+  /** Header name used to authenticate against the creator origin (e.g. x-recoil-secret, x-api-key, Authorization) */
   originAuthHeader?: string;
   /** Secret or API key sent to creator origin */
   originSecret: string;
@@ -59,7 +59,7 @@ export interface SessionMandate {
 }
 
 export interface SessionJwtPayload {
-  iss: "arcgate";
+  iss: "recoil";
   sub: `0x${string}`; // buyer address
   sid: `0x${string}`; // sessionId
   eid: `0x${string}`; // endpointId
@@ -84,7 +84,7 @@ export interface CallReceipt {
 }
 
 export interface X402Challenge {
-  scheme: "arcgate-vault-v1";
+  scheme: "recoil-vault-v1";
   network: "arc-testnet";
   chainId: 5042002;
   vaultAddress: `0x${string}`;

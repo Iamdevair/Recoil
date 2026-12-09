@@ -3,7 +3,7 @@ import { createApp } from "../index.js";
 import { runOriginLockPreflight } from "./preflight.js";
 
 describe("Origin-Lock Preflight Validator", () => {
-  it("BLOCKS activation when origin returns 200 OK without x-arcgate-secret", async () => {
+  it("BLOCKS activation when origin returns 200 OK without x-recoil-secret", async () => {
     const res = await runOriginLockPreflight({
       originUrl: "https://api.example.com/v1/fx",
       method: "GET",
@@ -13,7 +13,7 @@ describe("Origin-Lock Preflight Validator", () => {
     expect(res.httpStatus).toBe(200);
   });
 
-  it("PASSES when origin returns 401 Unauthorized without x-arcgate-secret", async () => {
+  it("PASSES when origin returns 401 Unauthorized without x-recoil-secret", async () => {
     const res = await runOriginLockPreflight({
       originUrl: "https://api.example.com/v1/fx",
       method: "POST",
@@ -26,7 +26,7 @@ describe("Origin-Lock Preflight Validator", () => {
     expect(res.httpStatus).toBe(401);
   });
 
-  it("PASSES when origin returns 403 Forbidden without x-arcgate-secret", async () => {
+  it("PASSES when origin returns 403 Forbidden without x-recoil-secret", async () => {
     const res = await runOriginLockPreflight({
       originUrl: "https://api.example.com/v1/fx",
       method: "GET",
@@ -71,7 +71,7 @@ describe("Origin-Lock Preflight Validator", () => {
 
     // Calling with the valid secret returns 200 with NGN FX corridor quote
     const authed = await app.request("/mock-origin/fx-rates?pair=USDC-NGN", {
-      headers: { "x-arcgate-secret": "arcgate-demo-origin-lock-secret" },
+      headers: { "x-recoil-secret": "recoil-demo-origin-lock-secret" },
     });
     expect(authed.status).toBe(200);
     const data = (await authed.json()) as {

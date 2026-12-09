@@ -16,7 +16,7 @@ import {
   type CallReceipt,
   type EndpointRecord,
   type SessionMandate,
-} from "@arcgate/shared";
+} from "@recoil/shared";
 import {
   GATEWAY_URL,
   approveAndCreateOnChainSession,
@@ -145,7 +145,7 @@ export function BuyerAgentPanel({
       setLastCallOutput({
         mode: omitKey ? "x402 Challenge (No Sub-Key)" : `Edge Proxy GET /p/${slug}`,
         status: res.status,
-        costUsdc: res.headers.get("x-arcgate-cost-usdc") ?? "0",
+        costUsdc: res.headers.get("x-recoil-cost-usdc") ?? "0",
         body,
       });
       await onRefresh();

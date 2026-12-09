@@ -1,5 +1,5 @@
 {
-  "name": "@arcgate/web",
+  "name": "@recoil/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@arcgate/shared": "*",
+    "@recoil/shared": "*",
     "lucide-react": "^0.474.0",
     "next": "^15.1.6",
     "react": "^19.0.0",

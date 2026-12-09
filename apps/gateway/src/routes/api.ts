@@ -1,16 +1,16 @@
 import { randomBytes } from "node:crypto";
 import { Hono } from "hono";
 import {
-  signArcGateJwt,
+  signRecoilJwt,
   type EndpointRecord,
   type HttpMethod,
   type SessionMandate,
-} from "@arcgate/shared";
+} from "@recoil/shared";
 import { runOriginLockPreflight } from "../services/preflight.js";
-import { deriveEndpointId, type ArcGateStore } from "../services/store.js";
+import { deriveEndpointId, type RecoilStore } from "../services/store.js";
 
 export function createApiRoutes(opts: {
-  store: ArcGateStore;
+  store: RecoilStore;
   jwtSecret: string;
   fetchImpl?: typeof fetch;
 }) {
@@ -60,16 +60,16 @@ export function createApiRoutes(opts: {
         suggestedAuthHeader: cached.authHeader,
         suggestedSampleInput: cached.sampleInput ?? "",
         previewFields: cached.detectedFields,
-        humanSummary: `Recognized API host (${cached.hostKey}) from ArcGate catalog — auto-filled method (${cached.suggestedMethod}) & sample input!`,
+        humanSummary: `Recognized API host (${cached.hostKey}) from Recoil catalog — auto-filled method (${cached.suggestedMethod}) & sample input!`,
       });
     }
 
     const fetchFn = opts.fetchImpl ?? fetch;
     const headers: Record<string, string> = {
-      "user-agent": "ArcGate-Discover/1.0",
+      "user-agent": "Recoil-Discover/1.0",
     };
     if (body.originSecret?.trim()) {
-      headers[body.originAuthHeader?.trim() || "x-arcgate-secret"] =
+      headers[body.originAuthHeader?.trim() || "x-recoil-secret"] =
         body.originSecret.trim();
     }
 
@@ -97,7 +97,7 @@ export function createApiRoutes(opts: {
               protocolType: "blockchain_rpc",
               suggestedMethod: "POST",
               keyInUrl: true,
-              authHeader: "x-arcgate-secret",
+              authHeader: "x-recoil-secret",
               sampleInput: rpcSample,
               detectedFields: ["jsonrpc", "id", "result"],
             });
@@ -136,7 +136,7 @@ export function createApiRoutes(opts: {
             protocolType: "rest_get",
             suggestedMethod: "GET",
             keyInUrl: !body.originSecret?.trim(),
-            authHeader: body.originAuthHeader?.trim() || "x-arcgate-secret",
+            authHeader: body.originAuthHeader?.trim() || "x-recoil-secret",
             sampleInput: "",
             detectedFields: fields,
           });
@@ -194,7 +194,7 @@ export function createApiRoutes(opts: {
           protocolType: "rest_post",
           suggestedMethod: "POST",
           keyInUrl: !body.originSecret?.trim(),
-          authHeader: body.originAuthHeader?.trim() || "x-arcgate-secret",
+          authHeader: body.originAuthHeader?.trim() || "x-recoil-secret",
           sampleInput: "{}",
           detectedFields: fields,
         });
@@ -273,11 +273,11 @@ export function createApiRoutes(opts: {
 
     const method = body.method ?? "GET";
     const isBuiltInDemoOrigin = body.originUrl.includes("/mock-origin/");
-    const authHeader = body.originAuthHeader?.trim() || "x-arcgate-secret";
+    const authHeader = body.originAuthHeader?.trim() || "x-recoil-secret";
     const resolvedSecret =
       body.originSecret?.trim() ||
       (isBuiltInDemoOrigin
-        ? process.env.DEMO_ORIGIN_SECRET ?? "arcgate-demo-origin-lock-secret"
+        ? process.env.DEMO_ORIGIN_SECRET ?? "recoil-demo-origin-lock-secret"
         : `ag_sec_${randomBytes(18).toString("hex")}`);
 
     const preflight = await runOriginLockPreflight({
@@ -290,7 +290,7 @@ export function createApiRoutes(opts: {
       fetchImpl: opts.fetchImpl,
     });
 
-    // Strict gate: NEVER create/show an ArcGate link unless verification passes!
+    // Strict gate: NEVER create/show a Recoil link unless verification passes!
     if (preflight.status !== "passed") {
       return c.json(
         {
@@ -324,7 +324,7 @@ export function createApiRoutes(opts: {
 
     opts.store.upsertEndpoint(record);
 
-    // Continuously index every verified API host into ArcGate's self-learning catalog
+    // Continuously index every verified API host into Recoil's self-learning catalog
     opts.store.indexApiProfile(record.originUrl, {
       protocolType: record.sampleInput?.includes('"jsonrpc"')
         ? "blockchain_rpc"
@@ -333,7 +333,7 @@ export function createApiRoutes(opts: {
         : "rest_get",
       suggestedMethod: record.method === "POST" ? "POST" : "GET",
       keyInUrl: Boolean(record.keyInUrl),
-      authHeader: record.originAuthHeader || "x-arcgate-secret",
+      authHeader: record.originAuthHeader || "x-recoil-secret",
       sampleInput: record.sampleInput,
       detectedFields: preflight.detectedFields ?? [],
     });
@@ -383,9 +383,9 @@ export function createApiRoutes(opts: {
     const sessionId =
       body.sessionId ?? (`0x${randomBytes(32).toString("hex")}` as `0x${string}`);
 
-    const subKey = await signArcGateJwt(
+    const subKey = await signRecoilJwt(
       {
-        iss: "arcgate",
+        iss: "recoil",
         sub: body.buyer,
         sid: sessionId,
         eid: endpoint.endpointId,

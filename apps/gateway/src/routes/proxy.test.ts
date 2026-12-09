@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
-  ARCGATE_VAULT_ADDRESS,
+  RECOIL_VAULT_ADDRESS,
   getSpendVoucherTypedData,
-  signArcGateJwt,
-  verifyArcGateJwt,
-} from "@arcgate/shared";
+  signRecoilJwt,
+  verifyRecoilJwt,
+} from "@recoil/shared";
 import { createApp } from "../index.js";
 import { ArcVaultSettler } from "../services/settler.js";
-import { ArcGateStore, deriveEndpointId } from "../services/store.js";
+import { RecoilStore, deriveEndpointId } from "../services/store.js";
 
 const TEST_SECRET = "test-jwt-secret";
 const CREATOR = "0x0419a58643Cb9bFA1667FAbf2456E3f36c2fcA62" as const;
 const BUYER = "0x1111111111111111111111111111111111111111" as const;
 
 function makeTestApp() {
-  const store = new ArcGateStore();
+  const store = new RecoilStore();
   const settler = new ArcVaultSettler({ privateKey: "" }); // dry-run local mode
   let appRef: ReturnType<typeof createApp>;
 
@@ -79,7 +79,7 @@ describe("Edge Proxy (/p/:slug), x402 Challenges & Direct Mode SDK", () => {
     const res = await app.request("/p/ngn-fx");
     expect(res.status).toBe(402);
     expect(res.headers.get("X-Payment-Required")).toBe("true");
-    expect(res.headers.get("X-402-Vault")).toBe(ARCGATE_VAULT_ADDRESS);
+    expect(res.headers.get("X-402-Vault")).toBe(RECOIL_VAULT_ADDRESS);
     expect(res.headers.get("X-402-Amount")).toBe("10000");
   });
 
@@ -107,8 +107,8 @@ describe("Edge Proxy (/p/:slug), x402 Challenges & Direct Mode SDK", () => {
       creator: CREATOR,
       originUrl: "http://localhost:4020/mock-origin/error-500",
       method: "GET",
-      originAuthHeader: "x-arcgate-secret",
-      originSecret: "arcgate-demo-origin-lock-secret",
+      originAuthHeader: "x-recoil-secret",
+      originSecret: "recoil-demo-origin-lock-secret",
       pricePerCallUsdc: "10000",
       active: true,
       mode: "edge_proxy",
@@ -143,8 +143,8 @@ describe("Edge Proxy (/p/:slug), x402 Challenges & Direct Mode SDK", () => {
       headers: { Authorization: `Bearer ${session.subKey}` },
     });
     expect(call1.status).toBe(200);
-    expect(call1.headers.get("x-arcgate-cost-usdc")).toBe("10000");
-    expect(call1.headers.get("x-arcgate-remaining-usdc")).toBe("10000");
+    expect(call1.headers.get("x-recoil-cost-usdc")).toBe("10000");
+    expect(call1.headers.get("x-recoil-remaining-usdc")).toBe("10000");
 
     // Cross-tool isolation: using ngn-fx sub-key on flaky-api must fail 401
     const wrongTool = await app.request("/p/flaky-api", {
@@ -157,7 +157,7 @@ describe("Edge Proxy (/p/:slug), x402 Challenges & Direct Mode SDK", () => {
       headers: { Authorization: `Bearer ${session.subKey}` },
     });
     expect(call2.status).toBe(200);
-    expect(call2.headers.get("x-arcgate-remaining-usdc")).toBe("0");
+    expect(call2.headers.get("x-recoil-remaining-usdc")).toBe("0");
 
     // Call 3 -> Cap exhausted! Blocked with 402 Payment Required
     const call3 = await app.request("/p/ngn-fx", {
@@ -182,9 +182,9 @@ describe("Edge Proxy (/p/:slug), x402 Challenges & Direct Mode SDK", () => {
       headers: { Authorization: `Bearer ${flakySess.subKey}` },
     });
     expect(errCall.status).toBe(500);
-    expect(errCall.headers.get("x-arcgate-billable")).toBe("false");
-    expect(errCall.headers.get("x-arcgate-cost-usdc")).toBe("0");
-    expect(errCall.headers.get("x-arcgate-remaining-usdc")).toBe("20000");
+    expect(errCall.headers.get("x-recoil-billable")).toBe("false");
+    expect(errCall.headers.get("x-recoil-cost-usdc")).toBe("0");
+    expect(errCall.headers.get("x-recoil-remaining-usdc")).toBe("20000");
     expect(store.getSession(flakySess.sessionId)?.spentUsdc).toBe("0");
   });
 
@@ -193,9 +193,9 @@ describe("Edge Proxy (/p/:slug), x402 Challenges & Direct Mode SDK", () => {
     const sid = deriveEndpointId("session-direct");
     const eid = deriveEndpointId("ngn-fx");
 
-    const token = await signArcGateJwt(
+    const token = await signRecoilJwt(
       {
-        iss: "arcgate",
+        iss: "recoil",
         sub: BUYER,
         sid,
         eid,
@@ -207,11 +207,11 @@ describe("Edge Proxy (/p/:slug), x402 Challenges & Direct Mode SDK", () => {
       TEST_SECRET
     );
 
-    const valid = await verifyArcGateJwt(token, TEST_SECRET, now + 10);
+    const valid = await verifyRecoilJwt(token, TEST_SECRET, now + 10);
     expect(valid.valid).toBe(true);
     expect(valid.payload?.sid).toBe(sid);
 
-    const expired = await verifyArcGateJwt(token, TEST_SECRET, now + 120);
+    const expired = await verifyRecoilJwt(token, TEST_SECRET, now + 120);
     expect(expired.valid).toBe(false);
 
     const typed = getSpendVoucherTypedData({
@@ -219,7 +219,7 @@ describe("Edge Proxy (/p/:slug), x402 Challenges & Direct Mode SDK", () => {
       cumulativeAmount: 50_000n,
       nonce: 1n,
     });
-    expect(typed.domain.name).toBe("ArcGateVault");
-    expect(typed.domain.verifyingContract).toBe(ARCGATE_VAULT_ADDRESS);
+    expect(typed.domain.name).toBe("RecoilVault");
+    expect(typed.domain.verifyingContract).toBe(RECOIL_VAULT_ADDRESS);
   });
 });

@@ -1,4 +1,4 @@
-export const arcGateVaultAbi = [
+export const recoilVaultAbi = [
   {
     type: "constructor",
     inputs: [
@@ -170,7 +170,7 @@ export const arcGateVaultAbi = [
       {
         name: "",
         type: "tuple",
-        internalType: "struct ArcGateVault.Endpoint",
+        internalType: "struct RecoilVault.Endpoint",
         components: [
           { name: "creator", type: "address", internalType: "address" },
           { name: "pricePerCall", type: "uint256", internalType: "uint256" },
@@ -188,7 +188,7 @@ export const arcGateVaultAbi = [
       {
         name: "",
         type: "tuple",
-        internalType: "struct ArcGateVault.Session",
+        internalType: "struct RecoilVault.Session",
         components: [
           { name: "buyer", type: "address", internalType: "address" },
           { name: "endpointId", type: "bytes32", internalType: "bytes32" },

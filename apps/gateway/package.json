@@ -1,5 +1,5 @@
 {
-  "name": "@arcgate/gateway",
+  "name": "@recoil/gateway",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@arcgate/shared": "*",
+    "@recoil/shared": "*",
     "@hono/node-server": "^1.13.7",
     "hono": "^4.7.0",
     "tsx": "^4.19.2",

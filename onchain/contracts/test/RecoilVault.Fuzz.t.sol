@@ -2,11 +2,11 @@
 pragma solidity ^0.8.20;
 
 import {Test} from "forge-std/Test.sol";
-import {ArcGateVault} from "../ArcGateVault.sol";
+import {RecoilVault} from "../RecoilVault.sol";
 import {MockERC20} from "../test-helpers/MockERC20.sol";
-import {ArcGateVaultTestBase} from "./ArcGateVault.Base.t.sol";
+import {RecoilVaultTestBase} from "./RecoilVault.Base.t.sol";
 
-contract ArcGateVaultFuzzTest is ArcGateVaultTestBase {
+contract RecoilVaultFuzzTest is RecoilVaultTestBase {
     function _credit(uint256 amount) internal {
         bytes32 sid = keccak256(abi.encode("credit", amount));
         _open(sid, amount);
@@ -76,7 +76,7 @@ contract ArcGateVaultFuzzTest is ArcGateVaultTestBase {
         _openDefault();
         bytes memory sig = _sign(buyerPk, SID, signed_, 1);
         vm.prank(settler);
-        vm.expectRevert(ArcGateVault.InvalidSignature.selector);
+        vm.expectRevert(RecoilVault.InvalidSignature.selector);
         vault.settleWithVoucher(SID, submitted, 1, RCPT, sig);
     }
 
@@ -101,14 +101,14 @@ contract ArcGateVaultFuzzTest is ArcGateVaultTestBase {
         dt = bound(dt, 0, 3 days);
         skip(dt);
         vm.prank(settler);
-        if (dt >= TTL) vm.expectRevert(ArcGateVault.SessionExpired.selector);
+        if (dt >= TTL) vm.expectRevert(RecoilVault.SessionExpired.selector);
         vault.settleCalls(SID, 1, RCPT);
     }
 }
 
 /// Bounded action surface driving random multi-actor sequences.
-contract ArcGateVaultHandler is Test {
-    ArcGateVault public vault;
+contract RecoilVaultHandler is Test {
+    RecoilVault public vault;
     MockERC20 public usdc;
     address public settler;
 
@@ -119,7 +119,7 @@ contract ArcGateVaultHandler is Test {
     bytes32[] public sessionIds;
     uint256 internal ctr;
 
-    constructor(ArcGateVault _vault, MockERC20 _usdc, address _settler) {
+    constructor(RecoilVault _vault, MockERC20 _usdc, address _settler) {
         vault = _vault;
         usdc = _usdc;
         settler = _settler;
@@ -152,7 +152,7 @@ contract ArcGateVaultHandler is Test {
         sessionIds.push(sid);
     }
 
-    function _pick(uint256 seed) internal view returns (bool ok, bytes32 sid, ArcGateVault.Session memory s) {
+    function _pick(uint256 seed) internal view returns (bool ok, bytes32 sid, RecoilVault.Session memory s) {
         if (sessionIds.length == 0) return (false, bytes32(0), s);
         sid = sessionIds[seed % sessionIds.length];
         s = vault.getSession(sid);
@@ -160,7 +160,7 @@ contract ArcGateVaultHandler is Test {
     }
 
     function settleCalls(uint256 seed, uint256 count) external {
-        (bool ok, bytes32 sid, ArcGateVault.Session memory s) = _pick(seed);
+        (bool ok, bytes32 sid, RecoilVault.Session memory s) = _pick(seed);
         if (!ok) return;
         uint256 maxCalls = (s.maxSpend - s.spent) / vault.sessionPrice(sid);
         if (maxCalls == 0) return;
@@ -170,7 +170,7 @@ contract ArcGateVaultHandler is Test {
     }
 
     function voucher(uint256 seed, uint256 cumSeed, bool byCreator) external {
-        (bool ok, bytes32 sid, ArcGateVault.Session memory s) = _pick(seed);
+        (bool ok, bytes32 sid, RecoilVault.Session memory s) = _pick(seed);
         if (!ok || s.spent >= s.maxSpend) return;
         uint256 cum = bound(cumSeed, s.spent + 1, s.maxSpend);
         uint256 nonce = vault.sessionNonces(sid) + 1;
@@ -187,7 +187,7 @@ contract ArcGateVaultHandler is Test {
     function refund(uint256 seed) external {
         if (sessionIds.length == 0) return;
         bytes32 sid = sessionIds[seed % sessionIds.length];
-        ArcGateVault.Session memory s = vault.getSession(sid);
+        RecoilVault.Session memory s = vault.getSession(sid);
         if (s.closed) return;
         vm.prank(s.buyer);
         vault.refundSession(sid);
@@ -211,12 +211,12 @@ contract ArcGateVaultHandler is Test {
     }
 }
 
-contract ArcGateVaultInvariantTest is ArcGateVaultTestBase {
-    ArcGateVaultHandler internal handler;
+contract RecoilVaultInvariantTest is RecoilVaultTestBase {
+    RecoilVaultHandler internal handler;
 
     function setUp() public override {
         super.setUp();
-        handler = new ArcGateVaultHandler(vault, usdc, settler);
+        handler = new RecoilVaultHandler(vault, usdc, settler);
         targetContract(address(handler));
     }
 
@@ -243,7 +243,7 @@ contract ArcGateVaultInvariantTest is ArcGateVaultTestBase {
     function invariant_SpentNeverExceedsMax() public view {
         uint256 n = handler.sessionCount();
         for (uint256 i; i < n; i++) {
-            ArcGateVault.Session memory s = vault.getSession(handler.sessionIds(i));
+            RecoilVault.Session memory s = vault.getSession(handler.sessionIds(i));
             assertLe(s.spent, s.maxSpend);
         }
     }

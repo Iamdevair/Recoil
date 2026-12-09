@@ -1,10 +1,10 @@
 import { createPublicClient, createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import {
-  ARCGATE_VAULT_ADDRESS,
-  arcGateVaultAbi,
+  RECOIL_VAULT_ADDRESS,
+  recoilVaultAbi,
   createArcTestnetChain,
-} from "@arcgate/shared";
+} from "@recoil/shared";
 
 export interface SettleResult {
   settledOnChain: boolean;
@@ -31,8 +31,8 @@ export class ArcVaultSettler {
       "https://rpc.testnet.arc.network";
     this.vaultAddress =
       opts?.vaultAddress ??
-      ((process.env.ARCGATE_VAULT_ADDRESS as `0x${string}` | undefined) ??
-        ARCGATE_VAULT_ADDRESS);
+      ((process.env.RECOIL_VAULT_ADDRESS as `0x${string}` | undefined) ??
+        RECOIL_VAULT_ADDRESS);
     const pk = opts?.privateKey ?? process.env.SETTLER_PRIVATE_KEY;
     if (pk && pk.startsWith("0x") && pk.length === 66 && pk !== ZERO_PK) {
       this.privateKey = pk as `0x${string}`;
@@ -65,7 +65,7 @@ export class ArcVaultSettler {
 
       const txHash = await walletClient.writeContract({
         address: this.vaultAddress,
-        abi: arcGateVaultAbi,
+        abi: recoilVaultAbi,
         functionName: "settleCalls",
         args: [sessionId, 1n, receiptHash],
       });

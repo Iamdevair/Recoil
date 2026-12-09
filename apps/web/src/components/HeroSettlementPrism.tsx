@@ -132,7 +132,7 @@ export function HeroSettlementPrism() {
             </div>
           </div>
 
-          {/* Node 2: ArcGate Smart Link */}
+          {/* Node 2: Recoil Smart Link */}
           <div
             className={`relative z-10 rounded-2xl border p-5 transition-all duration-300 ${
               animState === "paid"
@@ -147,7 +147,7 @@ export function HeroSettlementPrism() {
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 shadow-xs">
-                {animState === "free" ? "Free on Error" : "ArcGate Link"}
+                {animState === "free" ? "Free on Error" : "Recoil Link"}
               </span>
             </div>
             <div className="mt-4 font-display text-lg font-bold text-slate-900">

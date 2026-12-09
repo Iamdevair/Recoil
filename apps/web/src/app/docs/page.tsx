@@ -35,10 +35,10 @@ const SNIPPETS: Record<
     code: `import { NextResponse } from "next/server";
 
 export async function GET(req: Request) {
-  // --- ARCGATE GATE (Delete these 4 lines to go back to free/public) ---
-  if (req.headers.get("x-arcgate-secret") !== process.env.ARCGATE_SECRET) {
+  // --- RECOIL GATE (Delete these 4 lines to go back to free/public) ---
+  if (req.headers.get("x-recoil-secret") !== process.env.RECOIL_SECRET) {
     return NextResponse.json(
-      { error: "Locked: requires paid ArcGate access" },
+      { error: "Locked: requires paid Recoil access" },
       { status: 401 }
     );
   }
@@ -53,9 +53,9 @@ export async function GET(req: Request) {
     filename: "api/your-route.js",
     lang: "JavaScript",
     code: `export default async function handler(req, res) {
-  // --- ARCGATE GATE (Delete these 4 lines to go back to free/public) ---
-  if (req.headers["x-arcgate-secret"] !== process.env.ARCGATE_SECRET) {
-    return res.status(401).json({ error: "Locked: requires paid ArcGate access" });
+  // --- RECOIL GATE (Delete these 4 lines to go back to free/public) ---
+  if (req.headers["x-recoil-secret"] !== process.env.RECOIL_SECRET) {
+    return res.status(401).json({ error: "Locked: requires paid Recoil access" });
   }
   // ---------------------------------------------------------------------
 
@@ -67,15 +67,15 @@ export async function GET(req: Request) {
     label: "Express",
     filename: "server.js",
     lang: "JavaScript",
-    code: `function requireArcGate(req, res, next) {
-  if (req.headers["x-arcgate-secret"] !== process.env.ARCGATE_SECRET) {
-    return res.status(401).json({ error: "Locked: requires paid ArcGate access" });
+    code: `function requireRecoil(req, res, next) {
+  if (req.headers["x-recoil-secret"] !== process.env.RECOIL_SECRET) {
+    return res.status(401).json({ error: "Locked: requires paid Recoil access" });
   }
   next();
 }
 
 // Attach to any route you want to monetize:
-app.get("/api/rates", requireArcGate, (req, res) => {
+app.get("/api/rates", requireRecoil, (req, res) => {
   res.json({ pair: "USDC-NGN", rate: 1635.5 });
 });`,
   },
@@ -89,21 +89,21 @@ from fastapi import FastAPI, Header, HTTPException
 app = FastAPI()
 
 @app.get("/api/rates")
-def get_rates(x_arcgate_secret: str | None = Header(default=None)):
-    # --- ARCGATE GATE (Delete these 2 lines to go back to free/public) ---
-    if x_arcgate_secret != os.environ.get("ARCGATE_SECRET"):
-        raise HTTPException(status_code=401, detail="Locked: requires paid ArcGate access")
+def get_rates(x_recoil_secret: str | None = Header(default=None)):
+    # --- RECOIL GATE (Delete these 2 lines to go back to free/public) ---
+    if x_recoil_secret != os.environ.get("RECOIL_SECRET"):
+        raise HTTPException(status_code=401, detail="Locked: requires paid Recoil access")
     # ---------------------------------------------------------------------
 
     return {"pair": "USDC-NGN", "rate": 1635.5}`,
   },
 };
 
-const DIRECT_SNIPPET = `import { verifyArcGateJwt } from "@arcgate/shared";
+const DIRECT_SNIPPET = `import { verifyRecoilJwt } from "@recoil/shared";
 
 export async function handleRequest(req: Request) {
   const token = req.headers.get("authorization")?.replace("Bearer ", "");
-  const check = await verifyArcGateJwt(token ?? "", process.env.ARCGATE_JWT_SECRET!);
+  const check = await verifyRecoilJwt(token ?? "", process.env.RECOIL_JWT_SECRET!);
 
   if (!check.valid) {
     return Response.json({ error: "Payment Required" }, { status: 402 });
@@ -114,14 +114,14 @@ export async function handleRequest(req: Request) {
 }`;
 
 const CURL_SNIPPET = `curl -i "${GATEWAY_URL}/p/your-slug" \\
-  -H "Authorization: Bearer <YOUR_SCOPED_ARCGATE_KEY>"`;
+  -H "Authorization: Bearer <YOUR_SCOPED_RECOIL_KEY>"`;
 
 const MCP_SNIPPET = `{
   "mcpServers": {
-    "arcgate": {
+    "recoil": {
       "url": "${GATEWAY_URL}/mcp",
       "headers": {
-        "Authorization": "Bearer <YOUR_SCOPED_ARCGATE_KEY>"
+        "Authorization": "Bearer <YOUR_SCOPED_RECOIL_KEY>"
       }
     }
   }
@@ -238,7 +238,7 @@ export default function DocsPage() {
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 font-mono text-xs font-semibold text-slate-700 transition hover:border-blue-300"
             >
-              ArcGateVault ↗
+              RecoilVault ↗
             </a>
           </div>
         </div>
@@ -317,7 +317,7 @@ export default function DocsPage() {
                       </span>
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                      Drop 4 lines at the top of any public route so only paid ArcGate
+                      Drop 4 lines at the top of any public route so only paid Recoil
                       requests can enter.
                     </p>
                   </MirrorCard>
@@ -337,7 +337,7 @@ export default function DocsPage() {
                       </span>
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                      Verify scoped ArcGate JWTs locally inside your backend with zero
+                      Verify scoped Recoil JWTs locally inside your backend with zero
                       proxy latency.
                     </p>
                   </MirrorCard>
@@ -382,7 +382,7 @@ export default function DocsPage() {
                       Click Auto-Detect Input
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      ArcGate probes your API, detects its method &amp; sample payload,
+                      Recoil probes your API, detects its method &amp; sample payload,
                       and pre-fills it for buyers.
                     </p>
                   </li>
@@ -392,7 +392,7 @@ export default function DocsPage() {
                       Share your paid link
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      Your private key stays hidden on ArcGate while callers pay per
+                      Your private key stays hidden on Recoil while callers pay per
                       successful 2xx call.
                     </p>
                   </li>
@@ -450,7 +450,7 @@ export default function DocsPage() {
                   <div className="flex items-center gap-2 text-slate-700">
                     <Sparkles className="h-4 w-4 shrink-0 text-cyan-600" />
                     <span>
-                      <strong>2. Paid ArcGate request enters</strong> with your secret
+                      <strong>2. Paid Recoil request enters</strong> with your secret
                       header
                     </span>
                   </div>
@@ -473,7 +473,7 @@ export default function DocsPage() {
                 <div className="mt-4 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 text-xs text-slate-600">
                   <strong>Next step:</strong> Set{" "}
                   <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-900">
-                    ARCGATE_SECRET=your_secret
+                    RECOIL_SECRET=your_secret
                   </code>{" "}
                   in your environment variables (Vercel / Render / Railway), redeploy,
                   then paste your URL into{" "}
@@ -505,7 +505,7 @@ export default function DocsPage() {
 
                 <div className="mt-5">
                   <CodeWindow
-                    filename="middleware/arcgate-direct.ts"
+                    filename="middleware/recoil-direct.ts"
                     lang="TypeScript"
                     code={DIRECT_SNIPPET}
                   />
@@ -571,7 +571,7 @@ export default function DocsPage() {
                         Zero Lock-In: Going Back to Free &amp; Public
                       </h2>
                       <p className="mt-1 max-w-2xl text-sm text-slate-600">
-                        Want to discontinue ArcGate at any time? Simply{" "}
+                        Want to discontinue Recoil at any time? Simply{" "}
                         <strong>delete the 4-line gate</strong> from your route handler
                         and redeploy. Your API immediately becomes free and public again,
                         and you can still <strong>Cash Out</strong> any remaining USDC
