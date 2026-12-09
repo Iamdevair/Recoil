@@ -3,9 +3,24 @@ import { WalletProvider } from "@/components/WalletProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://recoil-pay.vercel.app"),
   title: "Recoil — Turn Any Link Into Instant Pay-Per-Use Income",
   description:
     "Paste your link, set a price per use, and get paid automatically in digital dollars every time someone or an AI assistant uses it.",
+  openGraph: {
+    title: "Recoil — Pay-Per-Call Digital Dollar Gateway for APIs & AI Agents",
+    description:
+      "Lock your API key once and get paid automatically in USDC for every successful call — no monthly subscriptions, no leaked keys.",
+    url: "https://recoil-pay.vercel.app",
+    siteName: "Recoil",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Recoil — Turn Any Link Into Instant Pay-Per-Use Income",
+    description:
+      "Pay-per-call USDC monetization and MCP tool gateway for APIs and AI agents.",
+  },
 };
 
 export default function RootLayout({

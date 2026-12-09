@@ -9,11 +9,11 @@ import {
   Droplets,
   ExternalLink,
   LogOut,
-  Sparkles,
   Wallet,
 } from "lucide-react";
 import { formatUsdc } from "@recoil/shared";
 import { CIRCLE_FAUCET_URL } from "@/lib/arc";
+import { RecoilLogo } from "./RecoilLogo";
 import { useWallet } from "./WalletProvider";
 
 export function TopNav() {
@@ -68,9 +68,7 @@ export function TopNav() {
       <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-cyan-500 to-indigo-600 text-white shadow-md shadow-blue-500/25">
-            <Sparkles className="h-4 w-4" />
-          </div>
+          <RecoilLogo className="h-9 w-9 drop-shadow-sm" />
           <span className="font-display text-lg font-bold tracking-tight text-slate-900">
             Recoil
           </span>
