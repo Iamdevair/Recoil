@@ -18,6 +18,8 @@ import { ArcVaultSettler } from "./services/settler.js";
 import { RecoilStore, deriveEndpointId } from "./services/store.js";
 import { X402Verifier } from "./services/x402-verifier.js";
 
+export { ArcVaultSettler, RecoilStore, deriveEndpointId, X402Verifier };
+
 function loadRootEnv() {
   const candidates = [resolve(process.cwd(), ".env"), resolve(process.cwd(), "../../.env")];
   for (const p of candidates) {
