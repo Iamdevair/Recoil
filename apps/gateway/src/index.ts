@@ -14,11 +14,27 @@ import { createDemoOriginRoutes } from "./routes/demo-origin.js";
 import { buildMcpToolDefinition, createManifestRoutes } from "./routes/manifests.js";
 import { createMcpRoutes } from "./routes/mcp.js";
 import { createProxyRoutes } from "./routes/proxy.js";
+import {
+  PostgresRecoilStore,
+  type SqlQueryable,
+} from "./services/postgres-store.js";
 import { ArcVaultSettler } from "./services/settler.js";
-import { RecoilStore, deriveEndpointId } from "./services/store.js";
+import {
+  RecoilStore,
+  deriveEndpointId,
+  type IRecoilStore,
+} from "./services/store.js";
 import { X402Verifier } from "./services/x402-verifier.js";
 
-export { ArcVaultSettler, RecoilStore, deriveEndpointId, X402Verifier };
+export {
+  ArcVaultSettler,
+  PostgresRecoilStore,
+  RecoilStore,
+  deriveEndpointId,
+  X402Verifier,
+  type IRecoilStore,
+  type SqlQueryable,
+};
 
 function loadRootEnv() {
   const candidates = [resolve(process.cwd(), ".env"), resolve(process.cwd(), "../../.env")];
@@ -41,7 +57,8 @@ function loadRootEnv() {
 }
 
 export interface AppOptions {
-  store?: RecoilStore;
+  store?: IRecoilStore;
+  storageMode?: "postgres" | "file" | "memory";
   settler?: ArcVaultSettler;
   x402Verifier?: X402Verifier;
   jwtSecret?: string;
@@ -50,12 +67,62 @@ export interface AppOptions {
   gatewayOrigin?: string;
 }
 
+function buildDemoEndpointRecord(gatewayOrigin: string) {
+  return {
+    slug: "ngn-fx-rates",
+    endpointId: deriveEndpointId("ngn-fx-rates"),
+    name: "Africa Parallel FX & P2P Liquidity",
+    description:
+      "Real-time official vs. parallel P2P USDC liquidity quotes for NGN, KES, GHS, and ZAR corridors.",
+    creator: RECOIL_TREASURY_ADDRESS,
+    originUrl: `${gatewayOrigin}/mock-origin/fx-rates`,
+    method: "GET" as const,
+    originAuthHeader: "x-recoil-secret",
+    originSecret:
+      process.env.DEMO_ORIGIN_SECRET ?? "recoil-demo-origin-lock-secret",
+    pricePerCallUsdc: "10000", // $0.01 USDC
+    active: true,
+    isDemo: true,
+    mode: "edge_proxy" as const,
+    preflight: {
+      status: "passed" as const,
+      httpStatus: 401,
+      checkedUrl: `${gatewayOrigin}/mock-origin/fx-rates`,
+      method: "GET" as const,
+      reason: "Verified locked JSON API (8 fields detected).",
+      checkedAt: new Date().toISOString(),
+      verifiedApi: true,
+      isJsonApi: true,
+      detectedFields: [
+        "pair",
+        "officialMidRate",
+        "parallelP2pBid",
+        "parallelP2pAsk",
+      ],
+    },
+    createdAt: new Date().toISOString(),
+    inputSchema: {
+      type: "object",
+      properties: {
+        pair: {
+          type: "string",
+          enum: ["USDC-NGN", "USDC-KES", "USDC-GHS", "USDC-ZAR"],
+          description: "Stablecoin-to-local fiat corridor pair",
+        },
+      },
+    },
+  };
+}
+
 export function createApp(opts: AppOptions = {}) {
   const app = new Hono();
-  const store = opts.store ?? new RecoilStore();
+  const store: IRecoilStore = opts.store ?? new RecoilStore();
+  const storageMode =
+    opts.storageMode ??
+    (store instanceof PostgresRecoilStore ? "postgres" : "memory");
   const settler = opts.settler ?? new ArcVaultSettler();
   const x402Verifier =
-    opts.x402Verifier ?? new X402Verifier({ fetchImpl: opts.fetchImpl });
+    opts.x402Verifier ?? new X402Verifier({ fetchImpl: opts.fetchImpl, store });
   const jwtSecret =
     opts.jwtSecret ??
     process.env.RECOIL_JWT_SECRET ??
@@ -95,19 +162,46 @@ export function createApp(opts: AppOptions = {}) {
     })
   );
 
+  if (opts.seedDemoEndpoint && store instanceof RecoilStore && !store.getEndpoint("ngn-fx-rates")) {
+    store.upsertEndpoint(buildDemoEndpointRecord(gatewayOrigin));
+  }
+
+  let seedPromise: Promise<void> | null = null;
+  if (opts.seedDemoEndpoint && !(store instanceof RecoilStore)) {
+    const ensureDemoSeeded = async () => {
+      if (!seedPromise) {
+        seedPromise = (async () => {
+          const existing = await store.getEndpoint("ngn-fx-rates");
+          if (!existing) {
+            await store.upsertEndpoint(buildDemoEndpointRecord(gatewayOrigin));
+          }
+        })().catch((err) => {
+          seedPromise = null;
+          throw err;
+        });
+      }
+      await seedPromise;
+    };
+
+    app.use("*", async (_c, next) => {
+      await ensureDemoSeeded();
+      await next();
+    });
+  }
+
   app.get("/health", (c) =>
     c.json({
       service: "recoil-gateway",
       status: "ok",
+      storage: storageMode,
       chainId: ARC_TESTNET_CHAIN_ID,
       vaultAddress: RECOIL_VAULT_ADDRESS,
     })
   );
 
   // Machine-readable autonomous AI agent discovery manifest
-  app.get("/.well-known/mcp.json", (c) => {
-    const tools = store
-      .listEndpoints()
+  app.get("/.well-known/mcp.json", async (c) => {
+    const tools = (await store.listEndpoints())
       .filter((e) => e.active)
       .map(buildMcpToolDefinition);
     return c.json({
@@ -148,48 +242,6 @@ export function createApp(opts: AppOptions = {}) {
 
   // MCP Tool Gateway (/mcp)
   app.route("/mcp", createMcpRoutes({ store, settler, jwtSecret, fetchImpl }));
-
-  if (opts.seedDemoEndpoint && !store.getEndpoint("ngn-fx-rates")) {
-    store.upsertEndpoint({
-      slug: "ngn-fx-rates",
-      endpointId: deriveEndpointId("ngn-fx-rates"),
-      name: "Africa Parallel FX & P2P Liquidity",
-      description:
-        "Real-time official vs. parallel P2P USDC liquidity quotes for NGN, KES, GHS, and ZAR corridors.",
-      creator: RECOIL_TREASURY_ADDRESS,
-      originUrl: `${gatewayOrigin}/mock-origin/fx-rates`,
-      method: "GET",
-      originAuthHeader: "x-recoil-secret",
-      originSecret:
-        process.env.DEMO_ORIGIN_SECRET ?? "recoil-demo-origin-lock-secret",
-      pricePerCallUsdc: "10000", // $0.01 USDC
-      active: true,
-      isDemo: true,
-      mode: "edge_proxy",
-      preflight: {
-        status: "passed",
-        httpStatus: 401,
-        checkedUrl: `${gatewayOrigin}/mock-origin/fx-rates`,
-        method: "GET",
-        reason: "Verified locked JSON API (8 fields detected).",
-        checkedAt: new Date().toISOString(),
-        verifiedApi: true,
-        isJsonApi: true,
-        detectedFields: ["pair", "officialMidRate", "parallelP2pBid", "parallelP2pAsk"],
-      },
-      createdAt: new Date().toISOString(),
-      inputSchema: {
-        type: "object",
-        properties: {
-          pair: {
-            type: "string",
-            enum: ["USDC-NGN", "USDC-KES", "USDC-GHS", "USDC-ZAR"],
-            description: "Stablecoin-to-local fiat corridor pair",
-          },
-        },
-      },
-    });
-  }
 
   return app;
 }

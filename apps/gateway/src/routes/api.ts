@@ -7,10 +7,10 @@ import {
   type SessionMandate,
 } from "@recoil/shared";
 import { runOriginLockPreflight } from "../services/preflight.js";
-import { deriveEndpointId, type RecoilStore } from "../services/store.js";
+import { deriveEndpointId, type IRecoilStore } from "../services/store.js";
 
 export function createApiRoutes(opts: {
-  store: RecoilStore;
+  store: IRecoilStore;
   jwtSecret: string;
   fetchImpl?: typeof fetch;
 }) {
@@ -50,7 +50,7 @@ export function createApiRoutes(opts: {
     const url = body.originUrl.trim();
 
     // 0. Check self-learning API catalog first for instant recall on repeat hosts/providers
-    const cached = opts.store.lookupApiProfile(url);
+    const cached = await opts.store.lookupApiProfile(url);
     if (cached) {
       return c.json({
         fromCatalog: true,
@@ -93,7 +93,7 @@ export function createApiRoutes(opts: {
         if (rpcRes.ok) {
           const json = (await rpcRes.json()) as { result?: string };
           if (json?.result !== undefined) {
-            opts.store.indexApiProfile(url, {
+            await opts.store.indexApiProfile(url, {
               protocolType: "blockchain_rpc",
               suggestedMethod: "POST",
               keyInUrl: true,
@@ -132,7 +132,7 @@ export function createApiRoutes(opts: {
             parsed && typeof parsed === "object" && !Array.isArray(parsed)
               ? Object.keys(parsed as Record<string, unknown>).slice(0, 6)
               : [];
-          opts.store.indexApiProfile(url, {
+          await opts.store.indexApiProfile(url, {
             protocolType: "rest_get",
             suggestedMethod: "GET",
             keyInUrl: !body.originSecret?.trim(),
@@ -190,7 +190,7 @@ export function createApiRoutes(opts: {
         } catch {
           // ignore
         }
-        opts.store.indexApiProfile(url, {
+        await opts.store.indexApiProfile(url, {
           protocolType: "rest_post",
           suggestedMethod: "POST",
           keyInUrl: !body.originSecret?.trim(),
@@ -237,13 +237,13 @@ export function createApiRoutes(opts: {
     });
   });
 
-  router.get("/endpoints", (c) => {
+  router.get("/endpoints", async (c) => {
     const creator = c.req.query("creator");
     const excludeDemo = c.req.query("excludeDemo") === "true";
     const demoOnly = c.req.query("demoOnly") === "true";
-    const list = opts.store
-      .listEndpoints({ creator, excludeDemo, demoOnly })
-      .map(({ originSecret: _s, ...pub }) => pub);
+    const list = (
+      await opts.store.listEndpoints({ creator, excludeDemo, demoOnly })
+    ).map(({ originSecret: _s, ...pub }) => pub);
     return c.json({ endpoints: list });
   });
 
@@ -322,10 +322,10 @@ export function createApiRoutes(opts: {
       inputSchema: body.inputSchema,
     };
 
-    opts.store.upsertEndpoint(record);
+    await opts.store.upsertEndpoint(record);
 
     // Continuously index every verified API host into Recoil's self-learning catalog
-    opts.store.indexApiProfile(record.originUrl, {
+    await opts.store.indexApiProfile(record.originUrl, {
       protocolType: record.sampleInput?.includes('"jsonrpc"')
         ? "blockchain_rpc"
         : record.method === "POST"
@@ -350,9 +350,9 @@ export function createApiRoutes(opts: {
     );
   });
 
-  router.get("/sessions", (c) => {
+  router.get("/sessions", async (c) => {
     const buyer = c.req.query("buyer");
-    return c.json({ sessions: opts.store.listSessions({ buyer }) });
+    return c.json({ sessions: await opts.store.listSessions({ buyer }) });
   });
 
   router.post("/sessions", async (c) => {
@@ -373,7 +373,7 @@ export function createApiRoutes(opts: {
       );
     }
 
-    const endpoint = opts.store.getEndpoint(body.endpointSlug);
+    const endpoint = await opts.store.getEndpoint(body.endpointSlug);
     if (!endpoint) {
       return c.json({ error: `Endpoint '${body.endpointSlug}' not found` }, 404);
     }
@@ -412,13 +412,13 @@ export function createApiRoutes(opts: {
       createdAt: new Date().toISOString(),
     };
 
-    opts.store.upsertSession(mandate);
+    await opts.store.upsertSession(mandate);
     return c.json({ session: mandate }, 201);
   });
 
-  router.post("/sessions/:sessionId/refund", (c) => {
+  router.post("/sessions/:sessionId/refund", async (c) => {
     const sessionId = c.req.param("sessionId");
-    const { session, unspentUsdc } = opts.store.closeSession(sessionId);
+    const { session, unspentUsdc } = await opts.store.closeSession(sessionId);
     if (!session) {
       return c.json({ error: "Session not found" }, 404);
     }
@@ -428,10 +428,12 @@ export function createApiRoutes(opts: {
     });
   });
 
-  router.get("/receipts", (c) => {
+  router.get("/receipts", async (c) => {
     const sessionId = c.req.query("sessionId");
     const buyer = c.req.query("buyer");
-    return c.json({ receipts: opts.store.listReceipts({ sessionId, buyer }) });
+    return c.json({
+      receipts: await opts.store.listReceipts({ sessionId, buyer }),
+    });
   });
 
   return router;

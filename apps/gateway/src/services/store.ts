@@ -19,11 +19,48 @@ export interface ApiCatalogEntry {
   updatedAt: string;
 }
 
+export type MaybePromise<T> = T | Promise<T>;
+
+export interface IRecoilStore {
+  indexApiProfile(
+    originUrl: string,
+    profile: Omit<ApiCatalogEntry, "hostKey" | "timesSeen" | "updatedAt">
+  ): MaybePromise<ApiCatalogEntry | null>;
+  lookupApiProfile(originUrl: string): MaybePromise<ApiCatalogEntry | undefined>;
+  upsertEndpoint(record: EndpointRecord): MaybePromise<EndpointRecord>;
+  getEndpoint(slug: string): MaybePromise<EndpointRecord | undefined>;
+  listEndpoints(filter?: {
+    creator?: string;
+    excludeDemo?: boolean;
+    demoOnly?: boolean;
+  }): MaybePromise<EndpointRecord[]>;
+  upsertSession(mandate: SessionMandate): MaybePromise<SessionMandate>;
+  getSession(sessionId: string): MaybePromise<SessionMandate | undefined>;
+  listSessions(filter?: { buyer?: string }): MaybePromise<SessionMandate[]>;
+  addReceipt(receipt: CallReceipt): MaybePromise<CallReceipt>;
+  listReceipts(
+    filter?: string | { sessionId?: string; buyer?: string }
+  ): MaybePromise<CallReceipt[]>;
+  chargeSession(
+    sessionId: string,
+    amountUsdc: bigint
+  ): MaybePromise<{ ok: boolean; remainingUsdc: bigint }>;
+  closeSession(
+    sessionId: string
+  ): MaybePromise<{ session?: SessionMandate; unspentUsdc: bigint }>;
+  hasX402Nonce(nonceKey: string): MaybePromise<boolean>;
+  claimX402Nonce(
+    nonceKey: string,
+    meta?: { payer?: string; endpointSlug?: string; txHash?: string }
+  ): MaybePromise<boolean>;
+}
+
 interface PersistedState {
   endpoints: EndpointRecord[];
   sessions: SessionMandate[];
   receipts: CallReceipt[];
   apiCatalog?: ApiCatalogEntry[];
+  x402Nonces?: string[];
 }
 
 export function extractHostKey(rawUrl: string): string | null {
@@ -35,11 +72,12 @@ export function extractHostKey(rawUrl: string): string | null {
   }
 }
 
-export class RecoilStore {
+export class RecoilStore implements IRecoilStore {
   private endpoints = new Map<string, EndpointRecord>();
   private sessions = new Map<string, SessionMandate>();
   private receipts: CallReceipt[] = [];
   private apiCatalog = new Map<string, ApiCatalogEntry>();
+  private x402Nonces = new Set<string>();
   private readonly persistPath?: string;
 
   constructor(opts?: { persistPath?: string }) {
@@ -64,6 +102,9 @@ export class RecoilStore {
       for (const item of parsed.apiCatalog ?? []) {
         this.apiCatalog.set(item.hostKey.toLowerCase(), item);
       }
+      for (const nonce of parsed.x402Nonces ?? []) {
+        this.x402Nonces.add(nonce);
+      }
     } catch {
       // Corrupt or empty snapshot; start clean
     }
@@ -78,6 +119,7 @@ export class RecoilStore {
         sessions: Array.from(this.sessions.values()),
         receipts: this.receipts,
         apiCatalog: Array.from(this.apiCatalog.values()),
+        x402Nonces: Array.from(this.x402Nonces.values()),
       };
       writeFileSync(this.persistPath, JSON.stringify(payload, null, 2), "utf8");
     } catch {
@@ -226,6 +268,19 @@ export class RecoilStore {
     s.closed = true;
     this.save();
     return { session: s, unspentUsdc: unspent };
+  }
+
+  hasX402Nonce(nonceKey: string): boolean {
+    return this.x402Nonces.has(nonceKey);
+  }
+
+  claimX402Nonce(nonceKey: string): boolean {
+    if (this.x402Nonces.has(nonceKey)) {
+      return false;
+    }
+    this.x402Nonces.add(nonceKey);
+    this.save();
+    return true;
   }
 }
 

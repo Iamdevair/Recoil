@@ -25,3 +25,4 @@ onchain/.arc-studio/
 *.log
 .DS_Store
 apps/gateway/data/
+apps/web/netlify/functions/gateway.mjs

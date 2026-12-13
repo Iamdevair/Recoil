@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { RECOIL_VAULT_ADDRESS, ARC_TESTNET_CHAIN_ID } from "@recoil/shared";
 import type { ArcVaultSettler } from "../services/settler.js";
-import type { RecoilStore } from "../services/store.js";
+import type { IRecoilStore } from "../services/store.js";
 import { buildMcpToolDefinition } from "./manifests.js";
 import { executeMeteredCall } from "./proxy.js";
 
@@ -13,20 +13,21 @@ interface JsonRpcRequest {
 }
 
 export function createMcpRoutes(opts: {
-  store: RecoilStore;
+  store: IRecoilStore;
   settler: ArcVaultSettler;
   jwtSecret: string;
   fetchImpl?: typeof fetch;
 }) {
   const router = new Hono();
 
-  router.get("/", (c) =>
+  router.get("/", async (c) =>
     c.json({
       name: "recoil-mcp-gateway",
       protocol: "MCP JSON-RPC 2.0 (Streamable HTTP)",
       chainId: ARC_TESTNET_CHAIN_ID,
       vaultAddress: RECOIL_VAULT_ADDRESS,
-      toolsCount: opts.store.listEndpoints().filter((e) => e.active).length,
+      toolsCount: (await opts.store.listEndpoints()).filter((e) => e.active)
+        .length,
     })
   );
 
@@ -65,8 +66,7 @@ export function createMcpRoutes(opts: {
     }
 
     if (req.method === "tools/list") {
-      const tools = opts.store
-        .listEndpoints()
+      const tools = (await opts.store.listEndpoints())
         .filter((e) => e.active)
         .map(buildMcpToolDefinition);
       return c.json({
@@ -93,7 +93,7 @@ export function createMcpRoutes(opts: {
       delete args._recoilKey;
 
       const token = headerToken ?? argToken;
-      const endpoint = opts.store.getEndpoint(toolName);
+      const endpoint = await opts.store.getEndpoint(toolName);
       if (!endpoint) {
         return c.json({
           jsonrpc: "2.0",

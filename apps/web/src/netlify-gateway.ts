@@ -1,9 +1,12 @@
+import { getDatabase } from "@netlify/database";
 import type { Config, Context } from "@netlify/functions";
 import {
   ArcVaultSettler,
+  PostgresRecoilStore,
   RecoilStore,
   X402Verifier,
   createApp,
+  type IRecoilStore,
 } from "@recoil/gateway";
 
 function getEnv(key: string): string | undefined {
@@ -15,6 +18,27 @@ function getEnv(key: string): string | undefined {
   const fromNetlify =
     netlifyGlobal?.env ? netlifyGlobal.env.get(key) : undefined;
   return fromNetlify ?? process.env[key];
+}
+
+// Instantiate the database client once at module scope (never per request).
+let storeInstance: IRecoilStore;
+let storageMode: "postgres" | "file" = "file";
+
+const dbUrl = getEnv("NETLIFY_DB_URL");
+if (dbUrl) {
+  try {
+    const db = getDatabase();
+    storeInstance = new PostgresRecoilStore(db.pool);
+    storageMode = "postgres";
+  } catch (err) {
+    console.warn(
+      "[recoil-gateway] Falling back to /tmp store after Netlify Database init error:",
+      err instanceof Error ? err.message : String(err)
+    );
+    storeInstance = new RecoilStore({ persistPath: "/tmp/recoil-store.json" });
+  }
+} else {
+  storeInstance = new RecoilStore({ persistPath: "/tmp/recoil-store.json" });
 }
 
 let cachedApp: ReturnType<typeof createApp> | null = null;
@@ -30,7 +54,6 @@ function getApp(origin: string): ReturnType<typeof createApp> {
     process.env.DEMO_ORIGIN_SECRET = demoSecret;
   }
 
-  const store = new RecoilStore({ persistPath: "/tmp/recoil-store.json" });
   const settler = new ArcVaultSettler({
     rpcUrl: getEnv("ARC_TESTNET_RPC_URL"),
     vaultAddress: getEnv("RECOIL_VAULT_ADDRESS") as `0x${string}` | undefined,
@@ -58,10 +81,12 @@ function getApp(origin: string): ReturnType<typeof createApp> {
   const x402Verifier = new X402Verifier({
     facilitatorUrl: getEnv("X402_FACILITATOR_URL"),
     fetchImpl,
+    store: storeInstance,
   });
 
   createdApp = createApp({
-    store,
+    store: storeInstance,
+    storageMode,
     settler,
     x402Verifier,
     jwtSecret: getEnv("RECOIL_JWT_SECRET"),

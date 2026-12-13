@@ -6,7 +6,7 @@ import {
   type EndpointRecord,
   type McpToolDefinition,
 } from "@recoil/shared";
-import type { RecoilStore } from "../services/store.js";
+import type { IRecoilStore } from "../services/store.js";
 
 export function buildMcpToolDefinition(ep: EndpointRecord): McpToolDefinition {
   const priceUsd = formatUsdc(ep.pricePerCallUsdc);
@@ -72,19 +72,19 @@ export function buildOpenApiSpec(ep: EndpointRecord, gatewayOrigin: string) {
 }
 
 export function createManifestRoutes(opts: {
-  store: RecoilStore;
+  store: IRecoilStore;
   gatewayOrigin: string;
 }) {
   const router = new Hono();
 
-  router.get("/:slug/openapi.json", (c) => {
-    const ep = opts.store.getEndpoint(c.req.param("slug"));
+  router.get("/:slug/openapi.json", async (c) => {
+    const ep = await opts.store.getEndpoint(c.req.param("slug"));
     if (!ep) return c.json({ error: "Endpoint not found" }, 404);
     return c.json(buildOpenApiSpec(ep, opts.gatewayOrigin));
   });
 
-  router.get("/:slug/mcp-manifest.json", (c) => {
-    const ep = opts.store.getEndpoint(c.req.param("slug"));
+  router.get("/:slug/mcp-manifest.json", async (c) => {
+    const ep = await opts.store.getEndpoint(c.req.param("slug"));
     if (!ep) return c.json({ error: "Endpoint not found" }, 404);
     return c.json({
       server: {

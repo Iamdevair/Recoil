@@ -18,7 +18,7 @@ import {
   type X402RecoilVaultPayload,
   type X402SettlementResponse,
 } from "@recoil/shared";
-import type { RecoilStore } from "../services/store.js";
+import type { IRecoilStore } from "../services/store.js";
 import type { ArcVaultSettler } from "../services/settler.js";
 import { X402Verifier } from "../services/x402-verifier.js";
 
@@ -166,7 +166,7 @@ export interface MeteredCallInput {
   queryString?: string;
   bodyText?: string;
   source: "http_proxy" | "mcp_tool";
-  store: RecoilStore;
+  store: IRecoilStore;
   settler: ArcVaultSettler;
   x402Verifier?: X402Verifier;
   jwtSecret: string;
@@ -210,7 +210,7 @@ export async function executeMeteredCall(
     fetchImpl = fetch,
   } = input;
 
-  const endpoint = store.getEndpoint(slug);
+  const endpoint = await store.getEndpoint(slug);
   if (!endpoint || !endpoint.active) {
     return {
       status: 404,
@@ -326,7 +326,7 @@ export async function executeMeteredCall(
       signature: signReceipt(unsignedReceipt),
     };
 
-    store.addReceipt(receipt);
+    await store.addReceipt(receipt);
 
     const encodedSettlement = encodeX402Header(settlementResponse);
 
@@ -386,7 +386,7 @@ export async function executeMeteredCall(
   }
 
   // 3. Check session state & remaining spend cap
-  const session = store.getSession(jwt.sid);
+  const session = await store.getSession(jwt.sid);
   if (!session) {
     return {
       status: 401,
@@ -444,7 +444,7 @@ export async function executeMeteredCall(
   );
 
   if (billable) {
-    const charge = store.chargeSession(session.sessionId, price);
+    const charge = await store.chargeSession(session.sessionId, price);
     if (!charge.ok) {
       const challenge = buildX402Challenge(endpoint, "Spend cap exceeded");
       return {
@@ -484,7 +484,7 @@ export async function executeMeteredCall(
     signature: signReceipt(unsignedReceipt),
   };
 
-  store.addReceipt(receipt);
+  await store.addReceipt(receipt);
 
   const settlementResponse: X402SettlementResponse = {
     success: billable,
@@ -520,7 +520,7 @@ export async function executeMeteredCall(
 }
 
 export function createProxyRoutes(opts: {
-  store: RecoilStore;
+  store: IRecoilStore;
   settler: ArcVaultSettler;
   x402Verifier?: X402Verifier;
   jwtSecret: string;

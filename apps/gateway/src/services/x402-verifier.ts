@@ -10,6 +10,8 @@ import {
   type X402PaymentPayload,
 } from "@recoil/shared";
 
+import type { IRecoilStore } from "./store.js";
+
 export type VerifyExactResult =
   | {
       valid: true;
@@ -44,13 +46,19 @@ export class X402Verifier {
   private readonly usedNonces = new Set<string>();
   private readonly facilitatorUrl?: string;
   private readonly fetchImpl: typeof fetch;
+  private readonly store?: IRecoilStore;
 
-  constructor(opts?: { facilitatorUrl?: string; fetchImpl?: typeof fetch }) {
+  constructor(opts?: {
+    facilitatorUrl?: string;
+    fetchImpl?: typeof fetch;
+    store?: IRecoilStore;
+  }) {
     const rawUrl = opts?.facilitatorUrl ?? process.env.X402_FACILITATOR_URL;
     this.facilitatorUrl = rawUrl?.trim()
       ? rawUrl.trim().replace(/\/$/, "")
       : undefined;
     this.fetchImpl = opts?.fetchImpl ?? fetch;
+    this.store = opts?.store;
   }
 
   async verifyExactPayment(params: {
@@ -140,7 +148,10 @@ export class X402Verifier {
     }
 
     const nonceKey = `${auth.from.toLowerCase()}:${auth.nonce.toLowerCase()}`;
-    if (this.usedNonces.has(nonceKey)) {
+    const alreadyUsed = this.store
+      ? await this.store.hasX402Nonce(nonceKey)
+      : this.usedNonces.has(nonceKey);
+    if (alreadyUsed) {
       return {
         valid: false,
         reason: "Payment authorization nonce already used (replay rejected)",
@@ -223,7 +234,13 @@ export class X402Verifier {
     nonceKey: string;
     payload: X402PaymentPayload;
   }): Promise<SettleExactResult> {
-    this.usedNonces.add(params.nonceKey);
+    const payer = isExactPayload(params.payload.payload)
+      ? params.payload.payload.authorization.from
+      : undefined;
+    const endpointSlug =
+      typeof params.payload.accepted.extra?.endpointSlug === "string"
+        ? params.payload.accepted.extra.endpointSlug
+        : undefined;
 
     if (this.facilitatorUrl) {
       try {
@@ -246,6 +263,22 @@ export class X402Verifier {
             errorReason: result.errorReason ?? "Facilitator settlement failed",
           };
         }
+        if (this.store) {
+          const claimed = await this.store.claimX402Nonce(params.nonceKey, {
+            payer,
+            endpointSlug,
+            txHash: result.transaction,
+          });
+          if (!claimed) {
+            return {
+              settled: false,
+              errorReason:
+                "Payment authorization nonce already used (replay rejected)",
+            };
+          }
+        } else {
+          this.usedNonces.add(params.nonceKey);
+        }
         return {
           settled: true,
           txHash: result.transaction,
@@ -261,9 +294,27 @@ export class X402Verifier {
       }
     }
 
+    const txHash = keccak256(toBytes(params.nonceKey));
+    if (this.store) {
+      const claimed = await this.store.claimX402Nonce(params.nonceKey, {
+        payer,
+        endpointSlug,
+        txHash,
+      });
+      if (!claimed) {
+        return {
+          settled: false,
+          errorReason:
+            "Payment authorization nonce already used (replay rejected)",
+        };
+      }
+    } else {
+      this.usedNonces.add(params.nonceKey);
+    }
+
     return {
       settled: true,
-      txHash: keccak256(toBytes(params.nonceKey)),
+      txHash,
     };
   }
 }
