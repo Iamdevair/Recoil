@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible_Next, IBM_Plex_Mono } from "next/font/google";
+import { Atkinson_Hyperlegible, IBM_Plex_Mono } from "next/font/google";
 import { WalletProvider } from "@/components/WalletProvider";
 import "./globals.css";
 
-const atkinson = Atkinson_Hyperlegible_Next({
+const atkinson = Atkinson_Hyperlegible({
   subsets: ["latin"],
-  weight: ["400", "600"],
+  weight: ["400", "700"],
   display: "swap",
   preload: true,
   variable: "--font-sans-family",
