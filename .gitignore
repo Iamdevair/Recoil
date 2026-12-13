@@ -4,6 +4,7 @@ node_modules/
 out/
 dist/
 build/
+.netlify/
 
 # Foundry & Arc Studio build artifacts
 contracts/out/
