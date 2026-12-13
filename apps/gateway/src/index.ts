@@ -16,6 +16,7 @@ import { createMcpRoutes } from "./routes/mcp.js";
 import { createProxyRoutes } from "./routes/proxy.js";
 import { ArcVaultSettler } from "./services/settler.js";
 import { RecoilStore, deriveEndpointId } from "./services/store.js";
+import { X402Verifier } from "./services/x402-verifier.js";
 
 function loadRootEnv() {
   const candidates = [resolve(process.cwd(), ".env"), resolve(process.cwd(), "../../.env")];
@@ -40,6 +41,7 @@ function loadRootEnv() {
 export interface AppOptions {
   store?: RecoilStore;
   settler?: ArcVaultSettler;
+  x402Verifier?: X402Verifier;
   jwtSecret?: string;
   fetchImpl?: typeof fetch;
   seedDemoEndpoint?: boolean;
@@ -50,6 +52,8 @@ export function createApp(opts: AppOptions = {}) {
   const app = new Hono();
   const store = opts.store ?? new RecoilStore();
   const settler = opts.settler ?? new ArcVaultSettler();
+  const x402Verifier =
+    opts.x402Verifier ?? new X402Verifier({ fetchImpl: opts.fetchImpl });
   const jwtSecret =
     opts.jwtSecret ??
     process.env.RECOIL_JWT_SECRET ??
@@ -57,7 +61,37 @@ export function createApp(opts: AppOptions = {}) {
   const gatewayOrigin =
     opts.gatewayOrigin ?? `http://localhost:${process.env.GATEWAY_PORT ?? 4020}`;
 
-  app.use("*", cors());
+  app.use(
+    "*",
+    cors({
+      origin: "*",
+      allowHeaders: [
+        "Content-Type",
+        "Authorization",
+        "X-Recoil-Key",
+        "PAYMENT-SIGNATURE",
+        "X-PAYMENT",
+      ],
+      exposeHeaders: [
+        "PAYMENT-REQUIRED",
+        "PAYMENT-RESPONSE",
+        "X-PAYMENT-RESPONSE",
+        "X-Payment-Required",
+        "X-402-Scheme",
+        "X-402-Network",
+        "X-402-Chain-Id",
+        "X-402-Asset",
+        "X-402-Vault",
+        "X-402-Endpoint-Id",
+        "X-402-Amount",
+        "x-recoil-receipt-id",
+        "x-recoil-billable",
+        "x-recoil-cost-usdc",
+        "x-recoil-remaining-usdc",
+        "x-recoil-settlement-tx",
+      ],
+    })
+  );
 
   app.get("/health", (c) =>
     c.json({
@@ -81,6 +115,8 @@ export function createApp(opts: AppOptions = {}) {
       transport: "streamable-http",
       payment: {
         protocol: "x402",
+        x402Version: 2,
+        schemes: ["recoil-vault-v1", "exact"],
         scheme: "recoil-vault-v1",
         network: "arc-testnet",
         chainId: ARC_TESTNET_CHAIN_ID,
@@ -103,7 +139,10 @@ export function createApp(opts: AppOptions = {}) {
   app.route("/api/endpoints", createManifestRoutes({ store, gatewayOrigin }));
 
   // Edge Proxy Mode (/p/:slug)
-  app.route("/p", createProxyRoutes({ store, settler, jwtSecret, fetchImpl }));
+  app.route(
+    "/p",
+    createProxyRoutes({ store, settler, x402Verifier, jwtSecret, fetchImpl })
+  );
 
   // MCP Tool Gateway (/mcp)
   app.route("/mcp", createMcpRoutes({ store, settler, jwtSecret, fetchImpl }));
