@@ -7,15 +7,14 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
-  Coins,
   Copy,
   KeyRound,
   Link2,
   Lock,
   Play,
+  ScanSearch,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Wallet,
 } from "lucide-react";
 import {
@@ -25,7 +24,7 @@ import {
   type EndpointRecord,
   type PreflightResult,
 } from "@recoil/shared";
-import { MirrorCard } from "@/components/MirrorCard";
+import { SiteFooter } from "@/components/SiteFooter";
 import { TopNav } from "@/components/TopNav";
 import { useWallet } from "@/components/WalletProvider";
 import {
@@ -35,13 +34,17 @@ import {
 } from "@/lib/arc";
 
 export default function CreateLinkPage() {
-  const { walletAddress, usdcBalance, creatorEarnings, refreshBalances } = useWallet();
-  const [endpoints, setEndpoints] = useState<Omit<EndpointRecord, "originSecret">[]>([]);
+  const { walletAddress, usdcBalance, creatorEarnings, refreshBalances } =
+    useWallet();
+  const [endpoints, setEndpoints] = useState<
+    Omit<EndpointRecord, "originSecret">[]
+  >([]);
   const [gatewayOnline, setGatewayOnline] = useState(true);
 
-  // Simple creator form
   const [name, setName] = useState("Lagos Exchange Rates");
-  const [originUrl, setOriginUrl] = useState(`${GATEWAY_URL}/mock-origin/fx-rates`);
+  const [originUrl, setOriginUrl] = useState(
+    `${GATEWAY_URL}/mock-origin/fx-rates`
+  );
   const [method, setMethod] = useState<"GET" | "POST">("GET");
   const [priceUsd, setPriceUsd] = useState("0.01");
   const [useExistingKey, setUseExistingKey] = useState(false);
@@ -53,7 +56,12 @@ export default function CreateLinkPage() {
   const [discoverSummary, setDiscoverSummary] = useState<string | null>(null);
   const [showExamples, setShowExamples] = useState(false);
 
-  // Flow states (step-by-step, never hangs!)
+  const [touched, setTouched] = useState<{
+    name?: boolean;
+    originUrl?: boolean;
+    priceUsd?: boolean;
+  }>({});
+
   const [stepLabel, setStepLabel] = useState<string | null>(null);
   const [preflight, setPreflight] = useState<PreflightResult | null>(null);
   const [generatedEndpoint, setGeneratedEndpoint] = useState<Omit<
@@ -65,7 +73,6 @@ export default function CreateLinkPage() {
   const [copiedSecret, setCopiedSecret] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Before vs After test stage
   const [directTestResult, setDirectTestResult] = useState<{
     status: number;
     label: string;
@@ -81,11 +88,10 @@ export default function CreateLinkPage() {
 
   const refreshData = useCallback(async () => {
     try {
-      // Strict isolation:
-      // - Wallet connected -> ONLY links created by this wallet
-      // - Disconnected     -> ONLY built-in demo links (never leaks private wallet links)
       const url = walletAddress
-        ? `${GATEWAY_URL}/api/endpoints?creator=${encodeURIComponent(walletAddress)}`
+        ? `${GATEWAY_URL}/api/endpoints?creator=${encodeURIComponent(
+            walletAddress
+          )}`
         : `${GATEWAY_URL}/api/endpoints?demoOnly=true`;
       const res = await fetch(url);
       if (res.ok) {
@@ -95,7 +101,9 @@ export default function CreateLinkPage() {
         setEndpoints(data.endpoints);
         setGatewayOnline(true);
         setGeneratedEndpoint((prev) => {
-          if (prev && data.endpoints.some((e) => e.slug === prev.slug)) return prev;
+          if (prev && data.endpoints.some((e) => e.slug === prev.slug)) {
+            return prev;
+          }
           return data.endpoints[0] ?? null;
         });
       }
@@ -108,7 +116,6 @@ export default function CreateLinkPage() {
     }
   }, [walletAddress, refreshBalances]);
 
-  // Clear demo prefill whenever a real wallet connects; restore demo defaults on disconnect
   useEffect(() => {
     if (walletAddress) {
       setName((prev) => (prev === "Lagos Exchange Rates" ? "" : prev));
@@ -118,6 +125,7 @@ export default function CreateLinkPage() {
       setName("Lagos Exchange Rates");
       setOriginUrl(`${GATEWAY_URL}/mock-origin/fx-rates`);
     }
+    setTouched({});
     setPreflight(null);
     setFeedback(null);
     setDirectTestResult(null);
@@ -137,6 +145,40 @@ export default function CreateLinkPage() {
     );
   }
 
+  function getNameError() {
+    if (!touched.name) return null;
+    if (!name.trim()) return "Enter a name for your link.";
+    return null;
+  }
+
+  function getUrlError() {
+    if (!touched.originUrl) return null;
+    const trimmed = originUrl.trim();
+    if (!trimmed) return "Enter the origin API URL to protect.";
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return "URL must start with https:// or http://.";
+      }
+    } catch {
+      return "Enter a valid URL starting with https:// or http://.";
+    }
+    return null;
+  }
+
+  function getPriceError() {
+    if (!touched.priceUsd) return null;
+    const num = Number(priceUsd);
+    if (!priceUsd.trim() || Number.isNaN(num) || num <= 0) {
+      return "Enter a USDC price above 0 (for example 0.01).";
+    }
+    return null;
+  }
+
+  const nameError = getNameError();
+  const urlError = getUrlError();
+  const priceError = getPriceError();
+
   async function handleAutoDetect() {
     if (!originUrl.trim()) return;
     setDiscovering(true);
@@ -148,7 +190,10 @@ export default function CreateLinkPage() {
         body: JSON.stringify({
           originUrl: originUrl.trim(),
           ...(useExistingKey && !keyInUrl && authSecret.trim()
-            ? { originAuthHeader: authHeader.trim(), originSecret: authSecret.trim() }
+            ? {
+                originAuthHeader: authHeader.trim(),
+                originSecret: authSecret.trim(),
+              }
             : {}),
         }),
       });
@@ -168,7 +213,9 @@ export default function CreateLinkPage() {
       }
       if (data.humanSummary) setDiscoverSummary(data.humanSummary);
     } catch {
-      setDiscoverSummary("Could not auto-detect — make sure the local gateway is running.");
+      setDiscoverSummary(
+        "Could not auto-detect. Confirm the local gateway is running."
+      );
     } finally {
       setDiscovering(false);
     }
@@ -176,29 +223,54 @@ export default function CreateLinkPage() {
 
   async function handleCreateLink(e: React.FormEvent) {
     e.preventDefault();
-    setStepLabel("1/2 Checking link protection & API response...");
+    setTouched({ name: true, originUrl: true, priceUsd: true });
+
+    const trimmedName = name.trim();
+    const trimmedUrl = originUrl.trim();
+    const parsedPrice = Number(priceUsd);
+    let urlValid = false;
+    try {
+      const u = new URL(trimmedUrl);
+      urlValid = u.protocol === "http:" || u.protocol === "https:";
+    } catch {
+      urlValid = false;
+    }
+
+    if (
+      !trimmedName ||
+      !urlValid ||
+      Number.isNaN(parsedPrice) ||
+      parsedPrice <= 0
+    ) {
+      return;
+    }
+
+    setStepLabel("Checking origin protection…");
     setFeedback(null);
     setGeneratedSecret(null);
     setDirectTestResult(null);
     setRecoilTestResult(null);
 
     try {
-      const slug = slugify(name);
+      const slug = slugify(trimmedName);
       const priceRaw = parseUsdc(priceUsd).toString();
       const res = await fetch(`${GATEWAY_URL}/api/endpoints`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           slug,
-          name: name.trim(),
+          name: trimmedName,
           creator: walletAddress ?? RECOIL_TREASURY_ADDRESS,
-          originUrl: originUrl.trim(),
+          originUrl: trimmedUrl,
           method,
           pricePerCallUsdc: priceRaw,
           keyInUrl: useExistingKey && keyInUrl,
           sampleInput: sampleInput.trim() || undefined,
           ...(useExistingKey && !keyInUrl && authSecret.trim()
-            ? { originAuthHeader: authHeader.trim(), originSecret: authSecret.trim() }
+            ? {
+                originAuthHeader: authHeader.trim(),
+                originSecret: authSecret.trim(),
+              }
             : {}),
         }),
       });
@@ -212,7 +284,7 @@ export default function CreateLinkPage() {
       if (!res.ok || !data.endpoint) {
         setFeedback(
           data.error ??
-            "This link is currently open without protection. Lock it first so visitors cannot bypass payment."
+            "This link responded without protection. Lock the origin first so callers cannot bypass payment."
         );
         return;
       }
@@ -223,9 +295,8 @@ export default function CreateLinkPage() {
 
       setGeneratedEndpoint(data.endpoint);
 
-      // Only attempt on-chain registration if wallet has Arc Testnet USDC for gas!
       if (walletAddress && usdcBalance > 0n) {
-        setStepLabel("2/2 Confirm in wallet on Arc Testnet...");
+        setStepLabel("Confirming on Arc Testnet…");
         try {
           await Promise.race([
             registerEndpointOnChain({
@@ -234,28 +305,36 @@ export default function CreateLinkPage() {
               pricePerCall: BigInt(priceRaw),
             }),
             new Promise((_, reject) =>
-              setTimeout(() => reject(new Error("Wallet prompt timed out")), 30_000)
+              setTimeout(
+                () => reject(new Error("Wallet prompt timed out")),
+                30_000
+              )
             ),
           ]);
-          setFeedback("Link verified & registered on Arc Testnet!");
+          setFeedback("Link verified and registered on Arc Testnet.");
         } catch (walletErr) {
           setFeedback(
             walletErr instanceof Error
-              ? `Link is live on Recoil! (On-chain step skipped: ${walletErr.message.slice(0, 75)})`
-              : "Link is live on Recoil!"
+              ? `Link published on Recoil. On-chain step skipped: ${walletErr.message.slice(
+                  0,
+                  75
+                )}`
+              : "Link published on Recoil."
           );
         }
       } else if (walletAddress && usdcBalance === 0n) {
         setFeedback(
-          "Link is live on Recoil! Claim free Arc Testnet USDC from 'Get Testnet USDC' above to also register it on-chain."
+          "Link published on Recoil. Claim Arc Testnet USDC from Testnet USDC above to also register it on-chain."
         );
       } else {
-        setFeedback("Your new Recoil paid link is live and ready to test!");
+        setFeedback("Your paid Recoil link is live and ready to test.");
       }
 
       await refreshData();
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "Could not create link");
+      setFeedback(
+        err instanceof Error ? err.message : "Could not create link."
+      );
     } finally {
       setStepLabel(null);
     }
@@ -269,27 +348,28 @@ export default function CreateLinkPage() {
       if (res.status === 401 || res.status === 403) {
         setDirectTestResult({
           status: res.status,
-          label: "Blocked — Direct access denied",
-          detail: "Good! Nobody can bypass Recoil and grab your data for free.",
+          label: "Blocked at origin",
+          detail:
+            "Direct requests are rejected. Callers cannot bypass your Recoil link.",
         });
       } else if (res.ok) {
         setDirectTestResult({
           status: res.status,
-          label: "Exposed — Free access allowed",
-          detail: "Anyone with this link could access it without paying.",
+          label: "Exposed to public",
+          detail: "Anyone with this URL can read responses without paying.",
         });
       } else {
         setDirectTestResult({
           status: res.status,
-          label: `Responded with status ${res.status}`,
-          detail: "Direct request could not complete.",
+          label: `Responded with HTTP ${res.status}`,
+          detail: "Direct request did not return data.",
         });
       }
     } catch {
       setDirectTestResult({
         status: 0,
-        label: "Could not reach link",
-        detail: "Make sure the gateway is running locally.",
+        label: "Origin unreachable",
+        detail: "Verify the local gateway is running.",
       });
     } finally {
       setTestingDirect(false);
@@ -318,18 +398,23 @@ export default function CreateLinkPage() {
         !isPost && generatedEndpoint.sampleInput
           ? `?${generatedEndpoint.sampleInput.replace(/^\?/, "")}`
           : "";
-      const callRes = await fetch(`${GATEWAY_URL}/p/${generatedEndpoint.slug}${qs}`, {
-        method: generatedEndpoint.method,
-        headers: {
-          Authorization: `Bearer ${session.subKey}`,
-          ...(isPost ? { "content-type": "application/json" } : {}),
-        },
-        ...(isPost ? { body: generatedEndpoint.sampleInput || "{}" } : {}),
-      });
+      const callRes = await fetch(
+        `${GATEWAY_URL}/p/${generatedEndpoint.slug}${qs}`,
+        {
+          method: generatedEndpoint.method,
+          headers: {
+            Authorization: `Bearer ${session.subKey}`,
+            ...(isPost ? { "content-type": "application/json" } : {}),
+          },
+          ...(isPost ? { body: generatedEndpoint.sampleInput || "{}" } : {}),
+        }
+      );
       const raw = (await callRes.json()) as unknown;
       const summaryFields: Array<[string, string]> = [];
       if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-        for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 4)) {
+        for (const [k, v] of Object.entries(
+          raw as Record<string, unknown>
+        ).slice(0, 4)) {
           summaryFields.push([
             k,
             typeof v === "object" && v !== null ? JSON.stringify(v) : String(v),
@@ -342,7 +427,9 @@ export default function CreateLinkPage() {
         summaryFields,
       });
     } catch {
-      setFeedback("Could not test link — make sure the local gateway is running.");
+      setFeedback(
+        "Could not call link. Verify the local gateway is running."
+      );
     } finally {
       setTestingRecoil(false);
     }
@@ -350,13 +437,13 @@ export default function CreateLinkPage() {
 
   async function handleCashOut() {
     if (!walletAddress) return;
-    setStepLabel("Sending earnings to your wallet...");
+    setStepLabel("Sending earnings to wallet…");
     try {
       await withdrawCreatorEarningsOnChain(walletAddress);
-      setFeedback("Earnings sent to your wallet!");
+      setFeedback("Earnings settled to your wallet.");
       await refreshData();
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "Cash out failed");
+      setFeedback(err instanceof Error ? err.message : "Withdrawal failed.");
     } finally {
       setStepLabel(null);
     }
@@ -383,82 +470,65 @@ export default function CreateLinkPage() {
   const busy = stepLabel !== null;
 
   return (
-    <div className="arc-daylight-bg relative min-h-screen overflow-hidden text-slate-900">
-      <div
-        aria-hidden="true"
-        className="animate-orb pointer-events-none fixed -left-20 top-20 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="animate-orb-reverse pointer-events-none fixed -right-20 bottom-10 h-96 w-96 rounded-full bg-indigo-300/25 blur-3xl"
-      />
-      <div aria-hidden="true" className="arc-light-grid pointer-events-none fixed inset-0 z-0" />
-
+    <div className="flex min-h-screen flex-col bg-bg text-ink">
       <TopNav />
 
-      <main className="relative z-10 mx-auto w-full max-w-[1440px] px-5 py-8 sm:px-8">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-8 sm:py-12">
         {!gatewayOnline && (
-          <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-sm text-amber-900">
-            Local service isn’t running yet. Start it with{" "}
-            <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">
+          <div className="mb-6 rounded-[var(--radius-md)] border border-line bg-notice-soft px-5 py-3.5 text-sm text-notice">
+            Local gateway is offline. Run{" "}
+            <code className="rounded-[var(--radius-sm)] bg-surface px-1.5 py-0.5 font-mono text-xs text-ink">
               npm run dev:gateway
             </code>{" "}
-            to verify and test live links.
+            to verify origins and test live links.
           </div>
         )}
 
-        {/* Mode Indicator Banner */}
+        {/* Mode Bar */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="inline-flex min-h-[36px] items-center gap-2 rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-                walletAddress
-                  ? "bg-emerald-100 text-emerald-800"
-                  : "bg-blue-100 text-blue-800"
+              aria-hidden="true"
+              className={`h-2 w-2 rounded-full ${
+                walletAddress ? "bg-success" : "bg-accent"
               }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  walletAddress ? "bg-emerald-500" : "bg-blue-500"
-                }`}
-              />
-              {walletAddress
-                ? "Personal Creator Dashboard (Your Wallet Only)"
-                : "Interactive Demo Mode — Connect Wallet for Your Personal Dashboard"}
-            </span>
+            />
+            {walletAddress
+              ? "Wallet mode (showing links for your address)"
+              : "Demo mode (connect wallet to publish to your own address)"}
           </div>
 
           {walletAddress && (
             <button
               type="button"
               onClick={() => setShowExamples((v) => !v)}
-              className="text-xs font-semibold text-blue-700 hover:underline"
+              className="btn-quiet text-xs"
             >
-              {showExamples ? "Hide test examples" : "Need a test link?"}
+              {showExamples ? "Hide test examples" : "Load test examples"}
             </button>
           )}
         </div>
 
-        {/* Full-Width 12-Column Split Workspace */}
-        <div className="grid items-start gap-7 lg:grid-cols-12">
-          {/* LEFT COLUMN (5 cols): Create Your Paid Link + Earnings */}
+        {/* 12-Column Split Workspace */}
+        <div className="grid items-start gap-8 lg:grid-cols-12">
+          {/* LEFT COLUMN (5 cols): Create Form + Creator Earnings */}
           <div className="space-y-6 lg:col-span-5">
-            <MirrorCard className="animate-pop p-7">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
-                  <Link2 className="h-5 w-5" />
+            <section className="animate-settle rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-line bg-surface-subtle text-ink">
+                  <Link2 className="h-5 w-5" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <h1 className="font-display text-2xl font-bold text-slate-900">
-                    Create a Paid Link
+                  <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
+                    Create a paid link
                   </h1>
-                  <p className="text-xs text-slate-500">
-                    We verify your API link automatically and generate a protected paid URL.
+                  <p className="mt-1 text-sm text-ink-muted">
+                    Recoil runs Origin-Lock preflight on your URL before issuing
+                    a paid proxy endpoint.
                   </p>
                 </div>
               </div>
 
-              {/* Show examples by default ONLY in Demo Mode, or if toggled in Wallet Mode */}
               {(!walletAddress || showExamples) && (
                 <div className="mt-5 flex flex-wrap gap-2">
                   <button
@@ -466,57 +536,89 @@ export default function CreateLinkPage() {
                     onClick={() => {
                       setName("Lagos Exchange Rates");
                       setOriginUrl(`${GATEWAY_URL}/mock-origin/fx-rates`);
+                      setTouched({});
                       setPreflight(null);
                       setFeedback(null);
                     }}
-                    className="rounded-xl border border-blue-200 bg-blue-50/80 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                    className="btn-secondary text-xs"
                   >
-                    Use Protected Example
+                    Load protected example
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       setName("Open Demo Link");
                       setOriginUrl(`${GATEWAY_URL}/mock-origin/unprotected`);
+                      setTouched({});
                       setPreflight(null);
                       setFeedback(null);
                     }}
-                    className="rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+                    className="btn-secondary text-xs text-danger"
                   >
-                    Use Open Example (Blocked)
+                    Load open example
                   </button>
                 </div>
               )}
 
-              <form onSubmit={handleCreateLink} className="mt-5 space-y-4">
-                <label className="block">
-                  <span className="text-xs font-semibold text-slate-700">
-                    1. Name your link
-                  </span>
+              <form
+                onSubmit={handleCreateLink}
+                noValidate
+                className="mt-6 space-y-5"
+              >
+                {/* Link Name */}
+                <div>
+                  <label
+                    htmlFor="link-name"
+                    className="block text-sm font-semibold text-ink"
+                  >
+                    Link name
+                  </label>
                   <input
+                    id="link-name"
+                    type="text"
                     required
                     value={name}
+                    onBlur={() => setTouched((t) => ({ ...t, name: true }))}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Lagos Exchange Rates"
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 shadow-2xs outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                    placeholder="Lagos Exchange Rates"
+                    aria-invalid={Boolean(nameError)}
+                    aria-describedby={nameError ? "link-name-error" : undefined}
+                    className="mt-1.5 min-h-[44px] w-full rounded-[var(--radius-md)] border border-line-control bg-surface px-3.5 py-2.5 text-sm text-ink transition-colors duration-150 focus:border-accent"
                   />
-                </label>
+                  {nameError && (
+                    <p
+                      id="link-name-error"
+                      className="mt-1.5 text-xs font-semibold text-danger"
+                    >
+                      {nameError}
+                    </p>
+                  )}
+                </div>
 
-                <label className="block">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-700">
-                      2. Paste your API link
-                    </span>
-                    <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold">
+                {/* Origin URL + HTTP Method */}
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="origin-url"
+                      className="block text-sm font-semibold text-ink"
+                    >
+                      Origin API URL
+                    </label>
+                    <div
+                      role="group"
+                      aria-label="HTTP method"
+                      className="inline-flex rounded-[var(--radius-md)] border border-line-control bg-surface-subtle p-1"
+                    >
                       {(["GET", "POST"] as const).map((m) => (
                         <button
                           key={m}
                           type="button"
+                          aria-pressed={method === m}
                           onClick={() => setMethod(m)}
-                          className={`rounded-md px-2 py-0.5 transition ${
+                          className={`min-h-[36px] min-w-[48px] rounded-[var(--radius-sm)] px-2.5 font-mono text-xs font-semibold transition-colors duration-150 ${
                             method === m
-                              ? "bg-white text-blue-700 shadow-2xs"
-                              : "text-slate-500 hover:text-slate-800"
+                              ? "bg-surface text-ink"
+                              : "text-ink-muted hover:text-ink"
                           }`}
                         >
                           {m}
@@ -525,214 +627,329 @@ export default function CreateLinkPage() {
                     </div>
                   </div>
                   <input
+                    id="origin-url"
+                    type="url"
                     required
                     value={originUrl}
+                    onBlur={() =>
+                      setTouched((t) => ({ ...t, originUrl: true }))
+                    }
                     onChange={(e) => setOriginUrl(e.target.value)}
-                    placeholder="https://api.yoursite.com/v1/data"
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono text-xs text-slate-800 shadow-2xs outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                    placeholder="https://api.example.com/v1/data"
+                    aria-invalid={Boolean(urlError)}
+                    aria-describedby={urlError ? "origin-url-error" : undefined}
+                    className="mt-1.5 min-h-[44px] w-full rounded-[var(--radius-md)] border border-line-control bg-surface px-3.5 py-2.5 font-mono text-xs text-ink transition-colors duration-150 focus:border-accent"
                   />
-                </label>
+                  {urlError && (
+                    <p
+                      id="origin-url-error"
+                      className="mt-1.5 text-xs font-semibold text-danger"
+                    >
+                      {urlError}
+                    </p>
+                  )}
+                </div>
 
-                {/* Optional Bring Your Own API Key toggle */}
-                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5">
-                  <label className="flex cursor-pointer items-center justify-between text-xs font-semibold text-slate-700">
-                    <span className="flex items-center gap-1.5">
-                      <KeyRound className="h-3.5 w-3.5 text-blue-600" />
+                {/* Optional Existing Key */}
+                <div className="rounded-[var(--radius-md)] border border-line bg-surface-subtle p-4">
+                  <label
+                    htmlFor="existing-key-toggle"
+                    className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-ink"
+                  >
+                    <span className="flex items-center gap-2">
+                      <KeyRound
+                        className="h-4 w-4 text-ink-muted"
+                        strokeWidth={1.75}
+                      />
                       My API already uses an API key
                     </span>
                     <input
+                      id="existing-key-toggle"
                       type="checkbox"
                       checked={useExistingKey}
                       onChange={(e) => setUseExistingKey(e.target.checked)}
-                      className="h-4 w-4 accent-blue-600"
+                      className="h-5 w-5 accent-[var(--accent)]"
                     />
                   </label>
+
                   {useExistingKey && (
-                    <div className="mt-3 space-y-2.5">
-                      <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-semibold">
+                    <div className="mt-3 space-y-3 border-t border-line pt-3">
+                      <div
+                        role="group"
+                        aria-label="Key placement"
+                        className="inline-flex rounded-[var(--radius-md)] border border-line-control bg-surface p-1"
+                      >
                         <button
                           type="button"
+                          aria-pressed={!keyInUrl}
                           onClick={() => setKeyInUrl(false)}
-                          className={`rounded-md px-2.5 py-1 transition ${
-                            !keyInUrl ? "bg-blue-600 text-white" : "text-slate-600"
+                          className={`min-h-[36px] rounded-[var(--radius-sm)] px-3 text-xs font-semibold ${
+                            !keyInUrl
+                              ? "bg-accent text-white"
+                              : "text-ink-muted hover:text-ink"
                           }`}
                         >
-                          Key in Header
+                          Key in header
                         </button>
                         <button
                           type="button"
+                          aria-pressed={keyInUrl}
                           onClick={() => setKeyInUrl(true)}
-                          className={`rounded-md px-2.5 py-1 transition ${
-                            keyInUrl ? "bg-blue-600 text-white" : "text-slate-600"
+                          className={`min-h-[36px] rounded-[var(--radius-sm)] px-3 text-xs font-semibold ${
+                            keyInUrl
+                              ? "bg-accent text-white"
+                              : "text-ink-muted hover:text-ink"
                           }`}
                         >
-                          Key in URL (e.g. Alchemy)
+                          Key in URL
                         </button>
                       </div>
+
                       {!keyInUrl ? (
-                        <div className="grid gap-2 sm:grid-cols-2">
-                          <input
-                            value={authHeader}
-                            onChange={(e) => setAuthHeader(e.target.value)}
-                            placeholder="Header (e.g. x-recoil-secret)"
-                            className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
-                          />
-                          <input
-                            type="text"
-                            autoComplete="off"
-                            value={authSecret}
-                            onChange={(e) => setAuthSecret(e.target.value)}
-                            placeholder="Paste your API secret/key"
-                            className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
-                          />
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <label
+                              htmlFor="auth-header"
+                              className="block text-xs font-semibold text-ink"
+                            >
+                              Header name
+                            </label>
+                            <input
+                              id="auth-header"
+                              type="text"
+                              value={authHeader}
+                              onChange={(e) => setAuthHeader(e.target.value)}
+                              placeholder="x-recoil-secret"
+                              className="mt-1 min-h-[44px] w-full rounded-[var(--radius-sm)] border border-line-control bg-surface px-3 py-2 font-mono text-xs text-ink"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="auth-secret"
+                              className="block text-xs font-semibold text-ink"
+                            >
+                              API secret or key
+                            </label>
+                            <input
+                              id="auth-secret"
+                              type="text"
+                              autoComplete="off"
+                              value={authSecret}
+                              onChange={(e) => setAuthSecret(e.target.value)}
+                              placeholder="sk_live_..."
+                              className="mt-1 min-h-[44px] w-full rounded-[var(--radius-sm)] border border-line-control bg-surface px-3 py-2 font-mono text-xs text-ink"
+                            />
+                          </div>
                         </div>
                       ) : (
-                        <p className="text-[11px] text-slate-500">
-                          Your private URL key will be hidden behind your Recoil link.
+                        <p className="text-xs leading-relaxed text-ink-muted">
+                          Your URL-embedded key stays on the Recoil gateway and
+                          is stripped from buyer-facing links.
                         </p>
                       )}
                     </div>
                   )}
                 </div>
 
-                {/* Optional Sample Input + 1-Click Auto-Detect */}
-                <div className="block">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-700">
-                      Sample Input for Callers{" "}
-                      <span className="font-normal text-slate-400">(optional)</span>
-                    </span>
+                {/* Sample Input + Auto-Detect */}
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="sample-input"
+                      className="block text-sm font-semibold text-ink"
+                    >
+                      Sample input{" "}
+                      <span className="font-normal text-ink-muted">
+                        (optional)
+                      </span>
+                    </label>
                     <button
                       type="button"
                       disabled={discovering || !originUrl.trim()}
                       onClick={handleAutoDetect}
-                      className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100 disabled:opacity-45"
+                      className="btn-secondary min-h-[36px] px-3 py-1 text-xs"
                     >
-                      <Sparkles className="h-3 w-3" />
-                      {discovering ? "Detecting..." : "Auto-Detect Input"}
+                      <ScanSearch className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      {discovering ? "Detecting…" : "Auto-detect input"}
                     </button>
                   </div>
                   <input
+                    id="sample-input"
+                    type="text"
                     value={sampleInput}
                     onChange={(e) => setSampleInput(e.target.value)}
                     placeholder={
-                      method === "POST"
-                        ? 'Click "Auto-Detect Input" or paste example JSON'
-                        : "Optional, e.g. city=nairobi"
+                      method === "POST" ? '{"city":"Lagos"}' : "city=nairobi"
                     }
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-mono text-xs text-slate-800 shadow-2xs outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                    className="mt-1.5 min-h-[44px] w-full rounded-[var(--radius-md)] border border-line-control bg-surface px-3.5 py-2.5 font-mono text-xs text-ink transition-colors duration-150 focus:border-accent"
                   />
                   {discoverSummary && (
-                    <p className="mt-1.5 text-[11px] font-medium text-blue-700">
+                    <p className="mt-1.5 text-xs font-semibold text-ink-muted">
                       {discoverSummary}
                     </p>
                   )}
                 </div>
 
-                <label className="block">
-                  <span className="text-xs font-semibold text-slate-700">
-                    3. Price per use (USD)
-                  </span>
-                  <div className="mt-1.5 flex items-center gap-2">
+                {/* Price per 2xx call */}
+                <div>
+                  <label
+                    htmlFor="price-usdc"
+                    className="block text-sm font-semibold text-ink"
+                  >
+                    Price per 2xx call (USDC)
+                  </label>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     {["0.01", "0.05", "0.10"].map((preset) => (
                       <button
                         key={preset}
                         type="button"
-                        onClick={() => setPriceUsd(preset)}
-                        className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold transition ${
+                        aria-pressed={priceUsd === preset}
+                        onClick={() => {
+                          setPriceUsd(preset);
+                          setTouched((t) => ({ ...t, priceUsd: true }));
+                        }}
+                        className={`min-h-[44px] rounded-[var(--radius-md)] border px-4 font-mono text-xs font-semibold tabular-nums transition-colors duration-150 ${
                           priceUsd === preset
-                            ? "bg-blue-600 text-white shadow-sm"
-                            : "border border-slate-200 bg-white text-slate-700 hover:border-blue-300"
+                            ? "border-accent bg-accent text-white"
+                            : "border-line-control bg-surface text-ink hover:bg-surface-subtle"
                         }`}
                       >
                         ${preset}
                       </button>
                     ))}
                     <input
+                      id="price-usdc"
+                      type="text"
+                      inputMode="decimal"
                       value={priceUsd}
+                      onBlur={() =>
+                        setTouched((t) => ({ ...t, priceUsd: true }))
+                      }
                       onChange={(e) => setPriceUsd(e.target.value)}
-                      className="w-24 rounded-xl border border-slate-200 bg-white px-3 py-2.5 font-mono text-sm text-slate-900 outline-none focus:border-blue-500"
+                      placeholder="0.01"
+                      aria-invalid={Boolean(priceError)}
+                      aria-describedby={
+                        priceError ? "price-usdc-error" : undefined
+                      }
+                      className="min-h-[44px] w-28 rounded-[var(--radius-md)] border border-line-control bg-surface px-3 py-2 font-mono text-sm tabular-nums text-ink focus:border-accent"
                     />
                   </div>
-                </label>
+                  {priceError && (
+                    <p
+                      id="price-usdc-error"
+                      className="mt-1.5 text-xs font-semibold text-danger"
+                    >
+                      {priceError}
+                    </p>
+                  )}
+                </div>
 
                 <button
                   type="submit"
                   disabled={busy}
-                  className="btn-prism mt-2 flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-semibold disabled:opacity-50"
+                  className="btn-primary w-full text-sm"
                 >
-                  <Sparkles className="h-4 w-4" />
-                  {stepLabel ?? "Check & Create My Paid Link"}
+                  <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
+                  {stepLabel ?? "Verify and create paid link"}
                 </button>
               </form>
 
-              {/* Plain-English 2-Step Verification Result */}
+              {/* Preflight Banner */}
               {preflight && (
                 <div
-                  className={`animate-pop mt-5 flex items-start gap-3 rounded-2xl border p-4 text-xs ${
+                  aria-live="polite"
+                  className={`animate-settle mt-5 flex items-start gap-3 rounded-[var(--radius-md)] border p-4 text-sm ${
                     preflight.status === "passed"
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                      ? "border-success/30 bg-success-soft text-success"
                       : preflight.status === "blocked"
-                      ? "border-rose-200 bg-rose-50 text-rose-900"
-                      : "border-amber-200 bg-amber-50 text-amber-900"
+                      ? "border-danger/30 bg-danger-soft text-danger"
+                      : "border-line bg-notice-soft text-notice"
                   }`}
                 >
                   {preflight.status === "passed" ? (
-                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                    <ShieldCheck
+                      className="mt-0.5 h-5 w-5 shrink-0"
+                      strokeWidth={1.75}
+                    />
                   ) : preflight.status === "blocked" ? (
-                    <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+                    <ShieldAlert
+                      className="mt-0.5 h-5 w-5 shrink-0"
+                      strokeWidth={1.75}
+                    />
                   ) : (
-                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                    <AlertTriangle
+                      className="mt-0.5 h-5 w-5 shrink-0"
+                      strokeWidth={1.75}
+                    />
                   )}
                   <div>
                     <div className="font-semibold">
                       {preflight.status === "passed"
                         ? preflight.verifiedApi
-                          ? "Real API Verified & Protected"
-                          : "Link Protection Verified"
+                          ? "API verified and protected"
+                          : "Link protection verified"
                         : preflight.status === "blocked"
-                        ? "Blocked Before Publishing"
-                        : "Check Needed"}
+                        ? "Blocked before publishing"
+                        : "Review required"}
                     </div>
-                    <p className="mt-0.5 opacity-90">{feedback ?? preflight.reason}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-ink">
+                      {feedback ?? preflight.reason}
+                    </p>
                   </div>
                 </div>
               )}
 
-              {/* One-Time Generated Secret for Creators Locking a New Backend */}
+              {!preflight && feedback && (
+                <div
+                  aria-live="polite"
+                  className="animate-settle mt-5 rounded-[var(--radius-md)] border border-line bg-notice-soft p-4 text-xs font-semibold text-notice"
+                >
+                  {feedback}
+                </div>
+              )}
+
+              {/* Generated Secret */}
               {generatedSecret && (
-                <div className="animate-pop mt-4 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 text-xs">
-                  <div className="font-semibold text-blue-950">
-                    Your Private Lock Key (Add to your backend)
+                <div className="animate-settle mt-4 rounded-[var(--radius-md)] border border-line bg-surface-subtle p-4">
+                  <div className="text-sm font-semibold text-ink">
+                    Origin lock key (add to your backend)
                   </div>
-                  <p className="mt-1 text-blue-800/80">
-                    Check for header <code>x-recoil-secret</code> matching this key so only
-                    paid Recoil requests can enter:
+                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                    Verify the{" "}
+                    <code className="rounded-[var(--radius-sm)] bg-surface px-1 py-0.5 font-mono text-ink">
+                      x-recoil-secret
+                    </code>{" "}
+                    header matches this value so direct unbilled traffic returns
+                    HTTP 401.
                   </p>
-                  <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 font-mono text-[11px] text-slate-800">
-                    <span className="truncate">{generatedSecret}</span>
+                  <div className="mt-3 flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-2">
+                    <span className="truncate font-mono text-xs text-ink">
+                      {generatedSecret}
+                    </span>
                     <button
                       type="button"
                       onClick={copySecret}
-                      className="shrink-0 font-sans font-semibold text-blue-600 hover:underline"
+                      className="btn-secondary min-h-[36px] shrink-0 px-3 py-1 text-xs"
                     >
-                      {copiedSecret ? "Copied!" : "Copy"}
+                      {copiedSecret ? "Copied" : "Copy"}
                     </button>
                   </div>
                 </div>
               )}
-            </MirrorCard>
+            </section>
 
-            {/* Simple Earnings Card */}
-            <MirrorCard className="p-6">
-              <div className="flex items-center justify-between gap-4">
+            {/* Creator Earnings Card */}
+            <section className="rounded-[var(--radius-lg)] border border-line bg-surface p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-                    <Wallet className="h-5 w-5" />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-line bg-surface-subtle text-ink">
+                    <Wallet className="h-5 w-5" strokeWidth={1.75} />
                   </div>
                   <div>
-                    <div className="text-xs font-medium text-slate-500">Your Earnings</div>
-                    <div className="font-display text-2xl font-bold text-slate-900">
+                    <div className="text-xs font-semibold text-ink-muted">
+                      Available creator earnings
+                    </div>
+                    <div className="font-mono text-2xl font-semibold tabular-nums text-ink">
                       ${formatUsdc(creatorEarnings)}
                     </div>
                   </div>
@@ -741,132 +958,164 @@ export default function CreateLinkPage() {
                   type="button"
                   disabled={!walletAddress || creatorEarnings === 0n || busy}
                   onClick={handleCashOut}
-                  className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="btn-secondary text-sm"
                 >
-                  Cash Out
+                  Withdraw earnings
                 </button>
               </div>
-            </MirrorCard>
+            </section>
           </div>
 
-          {/* RIGHT COLUMN (7 cols): Generated Link + Live Before/After Test Stage */}
+          {/* RIGHT COLUMN (7 cols): Generated Link + Test Comparison + Published Links */}
           <div className="space-y-6 lg:col-span-7">
-            {/* Generated Recoil Link Hero Card */}
-            <MirrorCard tilt className="p-7" glowColor="rgba(6, 182, 212, 0.16)">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Generated Link Box */}
+            <section className="rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                    Your Recoil Paid Link
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-success">
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 rounded-full bg-success"
+                    />
+                    Published Recoil endpoint
                   </span>
-                  <h2 className="mt-2 font-display text-2xl font-bold text-slate-900">
+                  <h2 className="mt-1.5 font-display text-2xl font-semibold text-ink">
                     {generatedEndpoint?.name ?? "No links created yet"}
                   </h2>
                 </div>
                 {generatedEndpoint && (
                   <Link
                     href={`/try?link=${generatedEndpoint.slug}`}
-                    className="btn-prism inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold sm:text-sm"
+                    className="btn-primary text-sm"
                   >
-                    Open in Try &amp; Pay
-                    <ArrowRight className="h-4 w-4" />
+                    Open in try and pay
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                   </Link>
                 )}
               </div>
 
               {generatedUrl ? (
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/70 px-4 py-3.5">
-                  <span className="truncate font-mono text-sm font-medium text-blue-900">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-line bg-surface-subtle p-3">
+                  <span className="min-w-0 flex-1 truncate font-mono text-sm text-ink">
                     {generatedUrl}
                   </span>
                   <button
                     type="button"
                     onClick={copyLink}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition hover:bg-blue-600 hover:text-white"
+                    className="btn-secondary min-h-[44px] shrink-0 text-xs"
                   >
-                    {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copied ? "Copied!" : "Copy Link"}
+                    {copied ? (
+                      <Check className="h-4 w-4 text-success" strokeWidth={1.75} />
+                    ) : (
+                      <Copy className="h-4 w-4" strokeWidth={1.75} />
+                    )}
+                    {copied ? "Copied" : "Copy link"}
                   </button>
                 </div>
               ) : (
-                <p className="mt-4 text-sm text-slate-500">
-                  Add your API link on the left to generate your personal paid Recoil link.
+                <p className="mt-4 text-sm text-ink-muted">
+                  Submit an API link on the left to generate a protected Recoil
+                  URL.
                 </p>
               )}
-            </MirrorCard>
+            </section>
 
-            {/* Interactive Side-by-Side Test Stage */}
-            <MirrorCard className="p-7">
-              <h3 className="font-display text-xl font-bold text-slate-900">
-                Test Your Link: Without vs. With Recoil
-              </h3>
-              <p className="mt-1 text-sm text-slate-500">
-                Compare calling your original link directly vs. calling your new Recoil link.
+            {/* Side-by-Side Test Stage */}
+            <section className="rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8">
+              <h2 className="font-display text-xl font-semibold text-ink">
+                Verify direct access versus Recoil
+              </h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Confirm your origin blocks unauthenticated requests while your
+                Recoil URL pays and delivers live JSON.
               </p>
 
               <div className="mt-6 grid gap-5 md:grid-cols-2">
-                {/* WITHOUT Recoil */}
-                <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white/90 p-5">
+                {/* Direct */}
+                <div className="flex flex-col justify-between rounded-[var(--radius-md)] border border-line bg-surface-subtle p-5">
                   <div>
-                    <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                      <Lock className="h-4 w-4 text-rose-500" />
-                      1. Without Recoil
+                    <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                      <Lock
+                        className="h-4 w-4 text-danger"
+                        strokeWidth={1.75}
+                      />
+                      Direct to origin
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Calls your original link directly without going through Recoil.
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                      Calls your underlying URL directly with no payment token.
                     </p>
                     {directTestResult && (
-                      <div className="animate-pop mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
-                        <div className="font-semibold text-slate-900">
-                          {directTestResult.label}
+                      <div className="animate-settle mt-4 rounded-[var(--radius-sm)] border border-line bg-surface p-3.5 text-xs">
+                        <div className="flex items-center justify-between font-semibold text-ink">
+                          <span>{directTestResult.label}</span>
+                          <span className="font-mono tabular-nums text-ink-muted">
+                            HTTP {directTestResult.status}
+                          </span>
                         </div>
-                        <p className="mt-1 text-slate-600">{directTestResult.detail}</p>
+                        <p className="mt-1 text-ink-muted">
+                          {directTestResult.detail}
+                        </p>
                       </div>
                     )}
                   </div>
                   <button
                     type="button"
-                    disabled={testingDirect || (!generatedEndpoint && !originUrl)}
+                    disabled={
+                      testingDirect || (!generatedEndpoint && !originUrl)
+                    }
                     onClick={testWithoutRecoil}
-                    className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-100 disabled:opacity-45"
+                    className="btn-secondary mt-5 w-full text-xs"
                   >
-                    <Play className="h-3.5 w-3.5" />
-                    {testingDirect ? "Testing..." : "Test Original Link"}
+                    <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    {testingDirect ? "Testing origin…" : "Test direct access"}
                   </button>
                 </div>
 
-                {/* WITH Recoil */}
-                <div className="flex flex-col justify-between rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50/80 to-cyan-50/50 p-5">
+                {/* With Recoil */}
+                <div className="flex flex-col justify-between rounded-[var(--radius-md)] border border-line bg-surface p-5">
                   <div>
-                    <div className="flex items-center gap-2 text-sm font-bold text-blue-950">
-                      <Coins className="h-4 w-4 text-blue-600" />
-                      2. With Your Recoil Link
+                    <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                      <CheckCircle2
+                        className="h-4 w-4 text-success"
+                        strokeWidth={1.75}
+                      />
+                      Through Recoil link
                     </div>
-                    <p className="mt-1 text-xs text-slate-600">
-                      Verifies payment, unlocks your link, and delivers live data.
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                      Opens a temporary session, authorizes payment, and unlocks
+                      the upstream response.
                     </p>
                     {recoilTestResult && (
-                      <div className="animate-pop mt-4 rounded-xl border border-blue-200 bg-white p-3.5 text-xs shadow-2xs">
-                        <div className="flex items-center justify-between font-semibold text-emerald-700">
-                          <span className="inline-flex items-center gap-1">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            {recoilTestResult.status >= 200 && recoilTestResult.status < 300
+                      <div className="animate-settle mt-4 rounded-[var(--radius-sm)] border border-line bg-surface-subtle p-3.5 text-xs">
+                        <div className="flex items-center justify-between font-semibold">
+                          <span
+                            className={
+                              recoilTestResult.status >= 200 &&
+                              recoilTestResult.status < 300
+                                ? "text-success"
+                                : "text-notice"
+                            }
+                          >
+                            {recoilTestResult.status >= 200 &&
+                            recoilTestResult.status < 300
                               ? `Paid $${recoilTestResult.cost}`
                               : `Error ${recoilTestResult.status} ($0.00)`}
                           </span>
-                          <span className="font-mono text-slate-400">
+                          <span className="font-mono tabular-nums text-ink-muted">
                             HTTP {recoilTestResult.status}
                           </span>
                         </div>
                         {recoilTestResult.summaryFields.length > 0 && (
-                          <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                          <div className="mt-2.5 grid grid-cols-2 gap-2">
                             {recoilTestResult.summaryFields.map(([k, v]) => (
                               <div
                                 key={k}
-                                className="truncate rounded-lg bg-slate-50 px-2 py-1.5"
+                                className="truncate rounded-[var(--radius-sm)] border border-line bg-surface px-2.5 py-1.5"
                               >
-                                <div className="text-[10px] text-slate-400">{k}</div>
-                                <div className="truncate font-mono text-[11px] font-semibold text-slate-800">
+                                <div className="text-xs text-ink-muted">
+                                  {k}
+                                </div>
+                                <div className="truncate font-mono text-xs font-semibold text-ink">
                                   {v}
                                 </div>
                               </div>
@@ -880,62 +1129,68 @@ export default function CreateLinkPage() {
                     type="button"
                     disabled={testingRecoil || !generatedEndpoint}
                     onClick={testWithRecoil}
-                    className="btn-prism mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold disabled:opacity-45"
+                    className="btn-primary mt-5 w-full text-xs"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    {testingRecoil ? "Calling..." : "Test With Recoil Link"}
+                    <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    {testingRecoil ? "Calling Recoil…" : "Test Recoil link"}
                   </button>
                 </div>
               </div>
-            </MirrorCard>
+            </section>
 
-            {/* Your Active Links */}
-            <MirrorCard className="p-6">
-              <h3 className="font-display text-base font-bold text-slate-900">
+            {/* Published Links List */}
+            <section className="rounded-[var(--radius-lg)] border border-line bg-surface p-6">
+              <h2 className="text-base font-semibold text-ink">
                 {walletAddress
-                  ? `Your Published Links (${endpoints.length})`
-                  : `Demo Links (${endpoints.length})`}
-              </h3>
+                  ? `Your published links (${endpoints.length})`
+                  : `Demo links (${endpoints.length})`}
+              </h2>
               {endpoints.length === 0 ? (
-                <div className="mt-4 rounded-2xl border border-dashed border-slate-200 py-8 text-center text-sm text-slate-400">
-                  You haven’t published a paid link with this wallet yet. Add one on the left!
+                <div className="mt-4 rounded-[var(--radius-md)] border border-dashed border-line p-8 text-center text-sm text-ink-muted">
+                  No paid links published for this wallet yet. Add one using the
+                  form on the left.
                 </div>
               ) : (
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {endpoints.map((ep) => (
-                    <button
-                      key={ep.slug}
-                      type="button"
-                      onClick={() => {
-                        setGeneratedEndpoint(ep);
-                        setDirectTestResult(null);
-                        setRecoilTestResult(null);
-                      }}
-                      className={`rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 ${
-                        generatedEndpoint?.slug === ep.slug
-                          ? "border-blue-400 bg-blue-50/70 shadow-sm"
-                          : "border-slate-200 bg-white/85 hover:border-blue-200"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-sm font-bold text-slate-900">
-                          {ep.name}
-                        </span>
-                        <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
-                          ${formatUsdc(ep.pricePerCallUsdc)} / use
-                        </span>
-                      </div>
-                      <div className="mt-1 truncate font-mono text-xs text-slate-500">
-                        /p/{ep.slug}
-                      </div>
-                    </button>
-                  ))}
+                  {endpoints.map((ep) => {
+                    const selected = generatedEndpoint?.slug === ep.slug;
+                    return (
+                      <button
+                        key={ep.slug}
+                        type="button"
+                        onClick={() => {
+                          setGeneratedEndpoint(ep);
+                          setDirectTestResult(null);
+                          setRecoilTestResult(null);
+                        }}
+                        className={`min-h-[44px] rounded-[var(--radius-md)] border p-4 text-left transition-colors duration-150 ${
+                          selected
+                            ? "border-accent bg-accent-soft"
+                            : "border-line bg-surface hover:bg-surface-subtle"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-ink">
+                            {ep.name}
+                          </span>
+                          <span className="font-mono text-xs font-semibold tabular-nums text-ink">
+                            ${formatUsdc(ep.pricePerCallUsdc)} / call
+                          </span>
+                        </div>
+                        <div className="mt-1 truncate font-mono text-xs text-ink-muted">
+                          /p/{ep.slug}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
-            </MirrorCard>
+            </section>
           </div>
         </div>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

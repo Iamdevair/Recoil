@@ -2,253 +2,282 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import {
-  ArrowRight,
-  CheckCircle2,
-  Coins,
-  Link2,
-  Lock,
-  ShieldCheck,
-  Sparkles,
-  XCircle,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, XCircle } from "lucide-react";
 import { HeroSettlementPrism } from "./HeroSettlementPrism";
-import { MirrorCard } from "./MirrorCard";
+import { SiteFooter } from "./SiteFooter";
 import { TopNav } from "./TopNav";
+
+const COMPARISON_ROWS = [
+  {
+    criterion: "Direct unpaid requests",
+    without: "Open links leak data; locked links reject new callers",
+    withRecoil: "Blocked at origin; paid calls unlock via secret header",
+  },
+  {
+    criterion: "Micro-call pricing ($0.01)",
+    without: "Blocked by $0.30 minimum card fees or $20/mo plans",
+    withRecoil: "Settled in USDC down to $0.01 per 2xx response",
+  },
+  {
+    criterion: "AI agent safety",
+    without: "Leaked key or looping script drains the whole account",
+    withRecoil: "Scoped sub-key enforces a hard USDC cap per tool",
+  },
+  {
+    criterion: "Upstream 500 errors",
+    without: "Caller still pays monthly subscription regardless",
+    withRecoil: "Signed $0.00 receipt; caller balance stays untouched",
+  },
+  {
+    criterion: "Creator payout timing",
+    without: "Delayed 7 to 30 days by processors or marketplaces",
+    withRecoil: "95% creator / 5% treasury split settles on Arc in 0.5s",
+  },
+];
 
 export function LandingPage() {
   const [compareWithRecoil, setCompareWithRecoil] = useState(true);
 
   return (
-    <div className="arc-daylight-bg relative min-h-screen overflow-hidden text-slate-900">
-      {/* Animated Floating Daylight Aurora Orbs */}
-      <div
-        aria-hidden="true"
-        className="animate-orb pointer-events-none fixed -left-24 top-12 h-96 w-96 rounded-full bg-sky-300/35 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="animate-orb-reverse pointer-events-none fixed -right-24 top-32 h-[420px] w-[420px] rounded-full bg-indigo-300/30 blur-3xl"
-      />
-      <div aria-hidden="true" className="arc-light-grid pointer-events-none fixed inset-0 z-0" />
-
+    <div className="flex min-h-screen flex-col bg-bg text-ink">
       <TopNav />
 
-      <main className="relative z-10 mx-auto w-full max-w-[1360px] px-5 pb-28 pt-14 sm:px-8 sm:pt-20">
-        {/* HERO */}
-        <section className="animate-pop mx-auto max-w-4xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/80 px-4 py-1.5 text-xs font-semibold text-blue-700 shadow-xs backdrop-blur-md">
-            <Sparkles className="h-3.5 w-3.5" />
-            Pay-per-use links powered by digital dollars
-          </div>
+      <main className="flex-1">
+        {/* HERO — Asymmetric Clearinghouse Split */}
+        <section className="mx-auto grid w-full max-w-[1440px] items-start gap-10 px-4 py-14 sm:px-8 sm:py-20 lg:grid-cols-12 lg:gap-12">
+          <div className="animate-settle lg:col-span-6">
+            <h1 className="font-display text-4xl font-semibold leading-[1.06] tracking-[-0.025em] text-ink sm:text-5xl lg:text-[54px]">
+              Charge per API call in{" "}
+              <span className="recoil-mark">digital dollars</span>.
+            </h1>
 
-          <h1 className="prism-text mt-6 font-display text-4xl font-bold leading-[1.06] tracking-tight sm:text-6xl lg:text-[68px]">
-            Turn any link into instant pay-per-use income.
-          </h1>
+            <p className="mt-6 max-w-[54ch] text-lg leading-relaxed text-ink-muted">
+              Paste your API link, set a price such as $0.01 per request, and
+              share the protected Recoil URL. People and AI assistants pay per
+              successful call with a fixed spending limit instead of monthly
+              subscriptions.
+            </p>
 
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-xl">
-            Paste your link, choose a price per use, and share your new Recoil link.
-            People and AI assistants pay a few cents every time they use it—no monthly
-            subscriptions, no credit card barriers.
-          </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link href="/create" className="btn-primary text-base">
+                Create a paid link
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+              </Link>
+              <Link href="/try" className="btn-secondary text-base">
+                Try a live link
+              </Link>
+            </div>
 
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
-            <Link
-              href="/create"
-              className="btn-prism inline-flex items-center gap-2 rounded-2xl px-7 py-4 text-sm font-semibold sm:text-base"
-            >
-              Create a Paid Link
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/try"
-              className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/85 px-7 py-4 text-sm font-semibold text-slate-800 shadow-xs backdrop-blur-md transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-white sm:text-base"
-            >
-              Try &amp; Pay a Live Link
-            </Link>
-          </div>
-        </section>
-
-        {/* INTERACTIVE MOTION GRAPHIC HERO */}
-        <section className="mt-14 sm:mt-16">
-          <HeroSettlementPrism />
-        </section>
-
-        {/* 3 SIMPLE STEPS — ZERO JARGON */}
-        <section className="mt-24">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-              How it works in 3 simple steps
-            </h2>
-            <p className="mt-3 text-base text-slate-600">
-              Everything you need to start earning or paying per call—nothing you don’t.
+            <p className="mt-6 max-w-[52ch] text-sm leading-relaxed text-ink-muted">
+              Settles on Arc Testnet in roughly 0.5 seconds. Creators keep{" "}
+              <span className="font-mono font-semibold tabular-nums text-ink">
+                95%
+              </span>{" "}
+              on withdrawal, failed calls cost{" "}
+              <span className="font-mono font-semibold tabular-nums text-ink">
+                $0.00
+              </span>
+              , and callers can refund unused funds at any time.
             </p>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            <MirrorCard tilt className="p-7">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
-                <Link2 className="h-6 w-6" />
-              </div>
-              <h3 className="mt-5 font-display text-xl font-bold text-slate-900">
-                1. Add your link
-              </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                Paste the link to your data or service and set your price—like $0.01 per
-                use. Recoil automatically checks that your link is properly protected.
-              </p>
-            </MirrorCard>
-
-            <MirrorCard tilt className="p-7">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-100 text-cyan-700">
-                <ShieldCheck className="h-6 w-6" />
-              </div>
-              <h3 className="mt-5 font-display text-xl font-bold text-slate-900">
-                2. Share your Recoil link
-              </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                We generate a brand-new protected link for you. Anyone—or any AI
-                assistant—can use it immediately with a safe spending limit.
-              </p>
-            </MirrorCard>
-
-            <MirrorCard tilt className="p-7">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-                <Coins className="h-6 w-6" />
-              </div>
-              <h3 className="mt-5 font-display text-xl font-bold text-slate-900">
-                3. Get paid automatically
-              </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                Every successful call pays you in under a second. If a call fails, the
-                caller pays $0.00, and they can withdraw unused money anytime.
-              </p>
-            </MirrorCard>
+          <div className="lg:col-span-6">
+            <HeroSettlementPrism />
           </div>
         </section>
 
-        {/* INTERACTIVE BEFORE vs AFTER COMPARISON (VISUAL, ZERO CODE) */}
-        <section className="mt-24">
-          <MirrorCard className="p-7 sm:p-10">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="font-display text-2xl font-bold text-slate-900 sm:text-3xl">
-                  See the difference
-                </h2>
-                <p className="mt-1.5 text-sm text-slate-600">
-                  Compare calling a link directly vs. calling it through Recoil.
+        {/* WORKFLOW — Asymmetric Editorial Ledger */}
+        <section className="border-y border-line bg-surface py-16 sm:py-24">
+          <div className="mx-auto grid w-full max-w-[1440px] gap-10 px-4 sm:px-8 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-4">
+              <h2 className="font-display text-3xl font-semibold leading-[1.12] tracking-[-0.02em] text-ink">
+                How a request clears
+              </h2>
+              <p className="mt-4 max-w-[42ch] text-base leading-relaxed text-ink-muted">
+                Every request passes through three verifiable checks before
+                money moves between caller and creator.
+              </p>
+            </div>
+
+            <div className="divide-y divide-line border-y border-line lg:col-span-8">
+              <div className="grid gap-3 py-6 sm:grid-cols-12 sm:gap-6">
+                <h3 className="text-lg font-semibold text-ink sm:col-span-4">
+                  Verify the origin lock
+                </h3>
+                <p className="max-w-[60ch] text-base leading-relaxed text-ink-muted sm:col-span-8">
+                  Recoil probes your URL without credentials first. If it
+                  answers HTTP 200 publicly, publishing is blocked so callers
+                  cannot bypass payment. A second check confirms real JSON API
+                  output or hides your existing API key in headers or URLs.
                 </p>
               </div>
 
-              <div className="inline-flex rounded-2xl border border-slate-200 bg-slate-100/80 p-1">
-                <button
-                  type="button"
-                  onClick={() => setCompareWithRecoil(false)}
-                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                    !compareWithRecoil
-                      ? "bg-white text-slate-900 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  Without Recoil
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCompareWithRecoil(true)}
-                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                    compareWithRecoil
-                      ? "bg-blue-600 text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  With Recoil
-                </button>
+              <div className="grid gap-3 py-6 sm:grid-cols-12 sm:gap-6">
+                <h3 className="text-lg font-semibold text-ink sm:col-span-4">
+                  Cap the caller’s budget
+                </h3>
+                <p className="max-w-[60ch] text-base leading-relaxed text-ink-muted sm:col-span-8">
+                  Human callers or AI assistants lock a small USDC allowance—for
+                  example $1.00—and receive a scoped sub-key tied to one
+                  endpoint. Even if an agent loops, it cannot spend past the cap.
+                </p>
+              </div>
+
+              <div className="grid gap-3 py-6 sm:grid-cols-12 sm:gap-6">
+                <h3 className="text-lg font-semibold text-ink sm:col-span-4">
+                  Settle only on HTTP 2xx
+                </h3>
+                <p className="max-w-[60ch] text-base leading-relaxed text-ink-muted sm:col-span-8">
+                  Successful responses record a signed receipt and credit 95% to
+                  the creator and 5% to the treasury. Upstream 4xx or 5xx
+                  responses bill $0.00, and callers can withdraw unspent
+                  balances immediately.
+                </p>
               </div>
             </div>
+          </div>
+        </section>
 
-            <div className="mt-8 grid items-center gap-6 md:grid-cols-2">
-              <div
-                className={`rounded-2xl border p-6 transition-all duration-300 ${
-                  compareWithRecoil
-                    ? "border-blue-200 bg-gradient-to-br from-blue-50/90 to-cyan-50/60"
-                    : "border-rose-200 bg-rose-50/60"
+        {/* COMPARISON LEDGER */}
+        <section className="mx-auto w-full max-w-[1440px] px-4 py-16 sm:px-8 sm:py-24">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-3xl font-semibold leading-[1.12] tracking-[-0.02em] text-ink">
+                Calling directly versus through Recoil
+              </h2>
+              <p className="mt-2 max-w-[62ch] text-base text-ink-muted">
+                Compare how an existing API behaves when called directly against
+                routing requests through your Recoil link.
+              </p>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Comparison view"
+              className="inline-flex rounded-[var(--radius-md)] border border-line-control bg-surface p-1"
+            >
+              <button
+                type="button"
+                aria-pressed={!compareWithRecoil}
+                onClick={() => setCompareWithRecoil(false)}
+                className={`min-h-[44px] rounded-[var(--radius-sm)] px-4 text-sm font-semibold transition-colors duration-150 ${
+                  !compareWithRecoil
+                    ? "bg-surface-subtle text-ink"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
-                <div className="flex items-center gap-2.5">
-                  {compareWithRecoil ? (
-                    <CheckCircle2 className="h-6 w-6 text-blue-600" />
-                  ) : (
-                    <XCircle className="h-6 w-6 text-rose-500" />
-                  )}
-                  <span className="font-display text-lg font-bold text-slate-900">
-                    {compareWithRecoil
-                      ? "Protected, Paid & Instant"
-                      : "Blocked or Unpaid Access"}
-                  </span>
-                </div>
-                <p className="mt-3 text-sm leading-relaxed text-slate-700">
-                  {compareWithRecoil
-                    ? "Callers use your Recoil link with a small prepaid budget. Each successful request automatically pays $0.01 and delivers the live data in under a second."
-                    : "Without Recoil, direct callers either hit a locked door with no easy way to pay $0.01, or access your link for free if it was left open."}
-                </p>
-              </div>
-
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/90 px-5 py-4">
-                  <div className="flex items-center gap-3">
-                    <Lock className="h-5 w-5 text-blue-600" />
-                    <span className="text-sm font-semibold text-slate-800">
-                      Safe spending limits
-                    </span>
-                  </div>
-                  <span className="text-xs font-semibold text-blue-600">
-                    {compareWithRecoil ? "Included" : "Not available"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/90 px-5 py-4">
-                  <div className="flex items-center gap-3">
-                    <Coins className="h-5 w-5 text-emerald-600" />
-                    <span className="text-sm font-semibold text-slate-800">
-                      Pay-per-call ($0.01)
-                    </span>
-                  </div>
-                  <span className="text-xs font-semibold text-emerald-600">
-                    {compareWithRecoil ? "Automatic" : "Requires monthly plan"}
-                  </span>
-                </div>
-              </div>
+                Without Recoil
+              </button>
+              <button
+                type="button"
+                aria-pressed={compareWithRecoil}
+                onClick={() => setCompareWithRecoil(true)}
+                className={`min-h-[44px] rounded-[var(--radius-sm)] px-4 text-sm font-semibold transition-colors duration-150 ${
+                  compareWithRecoil
+                    ? "bg-accent text-white"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                With Recoil
+              </button>
             </div>
-          </MirrorCard>
+          </div>
+
+          <div className="mt-8 grid gap-6 lg:grid-cols-12">
+            {/* Highlighted Selected Mode Summary */}
+            <div
+              className={`rounded-[var(--radius-lg)] border p-6 lg:col-span-4 ${
+                compareWithRecoil
+                  ? "border-success/30 bg-success-soft"
+                  : "border-danger/30 bg-danger-soft"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                {compareWithRecoil ? (
+                  <CheckCircle2
+                    className="h-5 w-5 shrink-0 text-success"
+                    strokeWidth={1.75}
+                  />
+                ) : (
+                  <XCircle
+                    className="h-5 w-5 shrink-0 text-danger"
+                    strokeWidth={1.75}
+                  />
+                )}
+                <h3
+                  className={`text-lg font-semibold ${
+                    compareWithRecoil ? "text-success" : "text-danger"
+                  }`}
+                >
+                  {compareWithRecoil
+                    ? "Protected and metered"
+                    : "Blocked or unpaid"}
+                </h3>
+              </div>
+              <p className="mt-3 text-base leading-relaxed text-ink">
+                {compareWithRecoil
+                  ? "Callers fund a bounded USDC cap and pay $0.01 per successful request over standard HTTP or MCP, while your origin key stays private."
+                  : "Without a metered gate, direct callers either hit a locked 401 with no way to pay $0.01 or consume your public endpoint for free."}
+              </p>
+            </div>
+
+            {/* Structured Comparison Table */}
+            <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-surface lg:col-span-8">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-line bg-surface-subtle text-ink">
+                    <th className="px-5 py-3.5 font-semibold">Requirement</th>
+                    <th className="px-5 py-3.5 font-semibold">
+                      {compareWithRecoil ? "With Recoil" : "Without Recoil"}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {COMPARISON_ROWS.map((row) => (
+                    <tr key={row.criterion}>
+                      <th
+                        scope="row"
+                        className="px-5 py-3.5 font-semibold text-ink"
+                      >
+                        {row.criterion}
+                      </th>
+                      <td className="px-5 py-3.5 text-ink-muted">
+                        {compareWithRecoil ? row.withRecoil : row.without}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
-        {/* SIMPLE FINAL CTA */}
-        <section className="mt-20 text-center">
-          <MirrorCard className="p-10 sm:p-14" glowColor="rgba(6, 182, 212, 0.16)">
-            <h2 className="prism-text font-display text-3xl font-bold sm:text-5xl">
-              Try the full flow in 30 seconds.
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl text-base text-slate-600">
-              Add a link, get your protected Recoil link, test it with and without
-              Recoil, and watch a live payment go through.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <Link
-                href="/create"
-                className="btn-prism inline-flex items-center gap-2 rounded-2xl px-7 py-4 text-sm font-semibold sm:text-base"
-              >
-                Create a Paid Link
-                <ArrowRight className="h-4 w-4" />
+        {/* CLOSING ACTION BAND */}
+        <section className="mx-auto w-full max-w-[1440px] px-4 pb-20 sm:px-8 sm:pb-24">
+          <div className="flex flex-wrap items-center justify-between gap-6 rounded-[var(--radius-lg)] border border-line bg-surface p-8 sm:p-12">
+            <div className="max-w-[56ch]">
+              <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+                Test the clearing flow end to end
+              </h2>
+              <p className="mt-2 text-base leading-relaxed text-ink-muted">
+                Publish a protected link, test it directly versus through Recoil,
+                and settle a live request on Arc Testnet.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/create" className="btn-primary text-sm">
+                Create a paid link
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
               </Link>
-              <Link
-                href="/try"
-                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-7 py-4 text-sm font-semibold text-slate-800 transition hover:border-blue-300 sm:text-base"
-              >
-                Try &amp; Pay a Live Link
+              <Link href="/try" className="btn-secondary text-sm">
+                Open try and pay
               </Link>
             </div>
-          </MirrorCard>
+          </div>
         </section>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

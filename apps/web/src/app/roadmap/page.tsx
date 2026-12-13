@@ -4,23 +4,21 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   ArrowRight,
-  Bot,
   CheckCircle2,
-  Coins,
   Cpu,
   ExternalLink,
   Globe,
   Layers,
-  Network,
+  Play,
   Radio,
   ShieldCheck,
-  Sparkles,
   Zap,
 } from "lucide-react";
-import { MirrorCard } from "@/components/MirrorCard";
+import { SiteFooter } from "@/components/SiteFooter";
 import { TopNav } from "@/components/TopNav";
 
-const FIGJAM_ROADMAP_URL = "https://www.figma.com/board/fIjD3QYDiKaqb54VhBkS2z";
+const FIGJAM_ROADMAP_URL =
+  "https://www.figma.com/board/fIjD3QYDiKaqb54VhBkS2z";
 
 interface RoadmapPhase {
   id: string;
@@ -29,7 +27,6 @@ interface RoadmapPhase {
   title: string;
   status: "shipped" | "next" | "future";
   badge: string;
-  accent: string;
   summary: string;
   specs: string[];
   deliverables: Array<{ title: string; detail: string; done?: boolean }>;
@@ -39,19 +36,18 @@ const PHASES: RoadmapPhase[] = [
   {
     id: "phase-0",
     phase: "Phase 0",
-    timeframe: "Shipped · Dec 2026",
-    title: "Audited Vault, Dual-Mode Gateway & MCP Core",
+    timeframe: "Shipped December 2026",
+    title: "Audited vault, dual-mode gateway, and MCP core",
     status: "shipped",
     badge: "Live on Arc Testnet",
-    accent: "emerald",
     summary:
-      "End-to-end pay-per-call USDC escrow, automated 2-step API authenticity verification, and Streamable HTTP MCP tool billing live in production.",
+      "End-to-end pay-per-call USDC escrow, automated two-step origin verification, and Streamable HTTP MCP tool billing running today.",
     specs: [
       "RecoilVault.sol (92 Foundry Tests)",
       "ERC-1271 + EIP-712",
       "Ownable2Step",
       "x402 + MCP 2.0",
-      "Self-Learning apiCatalog",
+      "Self-learning apiCatalog",
     ],
     deliverables: [
       {
@@ -61,19 +57,19 @@ const PHASES: RoadmapPhase[] = [
         done: true,
       },
       {
-        title: "Dual-Mode Verification (Edge Proxy + 0ms Direct JWT)",
+        title: "Dual-mode verification (Edge Proxy + 0ms Direct JWT)",
         detail:
-          "Mode B Hono proxy (/p/:slug) for zero-code onboarding alongside Mode A offline HS256 JWT + EIP-712 cumulative SpendVoucher settlement.",
+          "Mode B Hono proxy (/p/:slug) for zero-code onboarding alongside Mode A offline HS256 JWT and EIP-712 cumulative SpendVoucher settlement.",
         done: true,
       },
       {
-        title: "2-Step Origin-Lock & Key-in-URL Support",
+        title: "Two-step Origin-Lock and key-in-URL support",
         detail:
-          "Probe 1 fails closed on 200 OK; Probe 2 confirms real JSON API payloads (blocking HTML webpages) and supports wrapping URL-keyed providers like Alchemy RPC.",
+          "Probe 1 fails closed on HTTP 200; Probe 2 confirms real JSON API payloads (blocking HTML webpages) and supports wrapping URL-keyed providers like Alchemy RPC.",
         done: true,
       },
       {
-        title: "2xx-Only Metering + MCP Discovery",
+        title: "2xx-only metering and MCP discovery",
         detail:
           "4xx/5xx upstream failures bill $0.00 with HMAC-signed receipts; every endpoint auto-publishes OpenAPI 3.1, /mcp JSON-RPC, and /.well-known/mcp.json.",
         done: true,
@@ -83,102 +79,99 @@ const PHASES: RoadmapPhase[] = [
   {
     id: "phase-1",
     phase: "Phase 1",
-    timeframe: "Q1 2027 · Next 30 Days",
-    title: "Cross-Chain Circle Gateway & Drop-In SDKs",
+    timeframe: "Q1 2027 (Next 30 days)",
+    title: "Cross-chain Circle Gateway and drop-in SDKs",
     status: "next",
-    badge: "In Design",
-    accent: "blue",
+    badge: "In design",
     summary:
-      "Remove every remaining onboarding barrier so agents and builders on any major chain can fund a Recoil mandate in under half a second.",
+      "Allow agents and builders on any major chain to fund a Recoil spending cap on Arc in under half a second.",
     specs: [
       "Circle Gateway / CCTP",
-      "<500ms Cross-Chain Top-Up",
+      "<500ms cross-chain top-up",
       "@recoil/next & FastAPI SDK",
       "Circle Agent Wallets",
     ],
     deliverables: [
       {
-        title: "Cross-Chain USDC Top-Ups via Circle Gateway",
+        title: "Cross-chain USDC top-ups via Circle Gateway",
         detail:
-          "Deposit USDC from Base, Arbitrum, Ethereum, or Solana directly into an RecoilVault session on Arc in <500ms without manual bridging.",
+          "Deposit USDC from Base, Arbitrum, Ethereum, or Solana directly into a RecoilVault session on Arc in <500ms without manual bridging.",
       },
       {
-        title: "1-Line Direct Mode Middleware SDKs",
+        title: "One-line Direct Mode middleware SDKs",
         detail:
           "Publish @recoil/next, @recoil/express, and recoil-fastapi with built-in 0ms JWT verification, replay protection, and automated background voucher batching.",
       },
       {
-        title: "Autonomous x402 Agent Wallet Handshake",
+        title: "Autonomous x402 agent wallet handshake",
         detail:
-          "Native Circle Agent Wallet adapter that detects HTTP 402 X-402-* headers, opens a bounded mandate on Arc, and retries the API/MCP call with zero human intervention.",
+          "Native Circle Agent Wallet adapter that reads HTTP 402 X-402-* headers, opens a bounded mandate on Arc, and retries the API or MCP call automatically.",
       },
     ],
   },
   {
     id: "phase-2",
     phase: "Phase 2",
-    timeframe: "Q2 2027 · 60–90 Days",
-    title: "Variable Token Metering & Fractional AI / Compute",
+    timeframe: "Q2 2027 (60–90 days)",
+    title: "Variable token metering and fractional compute",
     status: "future",
-    badge: "Future Possibility",
-    accent: "violet",
+    badge: "Planned",
     summary:
-      "Unlock pay-per-prompt access to LLMs, GPU inference, and enterprise API quotas—charge exact sub-cent token usage instead of flat per-call fees.",
+      "Support pay-per-prompt access to LLMs, GPU inference, and enterprise quotas—billing exact sub-cent token usage instead of flat per-call fees.",
     specs: [
-      "Pre-Auth Ceiling + Delta Release",
-      "usage.total_tokens Metering",
-      "Metered SSE Streaming",
-      "Master Vault Sub-Mandates",
+      "Pre-auth ceiling + delta release",
+      "usage.total_tokens metering",
+      "Metered SSE streaming",
+      "Master vault sub-mandates",
     ],
     deliverables: [
       {
-        title: "Dynamic Token & Compute Metering",
+        title: "Dynamic token and compute metering",
         detail:
-          "Reserve a max per-request ceiling (e.g. $0.15) before forwarding, parse usage.total_tokens from the 200 OK payload, settle the exact $0.018 cost, and instant-release the rest.",
+          "Reserve a max per-request ceiling (such as $0.15) before forwarding, parse usage.total_tokens from the 200 OK payload, settle exact cost, and release the remainder.",
       },
       {
-        title: "Metered SSE & Streaming AI Responses",
+        title: "Metered SSE and streaming AI responses",
         detail:
-          "Stream text/event-stream LLM chunks at full speed while counting output tokens in flight and signing the final receipt on stream close.",
+          "Stream text/event-stream LLM chunks while counting output tokens in flight and signing the final receipt on stream close.",
       },
       {
-        title: "Master Vault with Multi-Tool Sub-Mandates",
+        title: "Master vault with multi-tool sub-mandates",
         detail:
-          "Fund $10.00 USDC once into a personal Master Vault and issue isolated $1.00 / $2.00 sub-keys across multiple APIs without signing a separate deposit per link.",
+          "Fund $10.00 USDC once into a personal Master Vault and issue isolated $1.00 or $2.00 sub-keys across multiple APIs without signing per link.",
       },
     ],
   },
   {
     id: "phase-3",
     phase: "Phase 3",
-    timeframe: "Q3–Q4 2027 · Scale",
-    title: "Arc Mainnet & Autonomous Agent-to-Agent Commerce",
+    timeframe: "Q3–Q4 2027 (Scale)",
+    title: "Arc Mainnet and autonomous agent-to-agent commerce",
     status: "future",
-    badge: "Vision",
-    accent: "cyan",
+    badge: "Planned",
     summary:
-      "Evolve Recoil into the verifiable settlement & reputation layer for global regional data and autonomous agent-to-agent tool markets.",
+      "Establish Recoil as the verifiable settlement and uptime ledger for regional data feeds and agent-to-agent tool markets.",
     specs: [
-      "Arc Mainnet Launch",
-      "On-Chain 2xx SLA Index",
-      "Curated Regional Data Wedge",
-      "A2A Sub-Contracting",
+      "Arc Mainnet launch",
+      "On-chain 2xx SLA index",
+      "Curated regional data vertical",
+      "A2A sub-contracting",
     ],
     deliverables: [
       {
-        title: "Verifiable On-Chain 2xx Reliability Index",
+        title: "Verifiable on-chain 2xx reliability index",
         detail:
-          "Aggregate signed call receipts into a public, tamper-proof uptime and latency score per endpoint so AI agents automatically route to the most reliable providers.",
+          "Aggregate signed call receipts into a tamper-proof uptime and latency record per endpoint so AI agents route to reliable providers.",
       },
       {
-        title: "Opt-In Curated Vertical Directory",
+        title: "Opt-in curated vertical directory",
         detail:
-          "Launch exclusive regional & specialized API verticals (African FX/NIP/logistics, LatAm payment rails, fine-tuned domain models) where Stripe cannot reach.",
+          "List regional and specialized API verticals (African FX/NIP/logistics, LatAm payment rails, domain models) underserved by card processors.",
       },
       {
-        title: "Agent-to-Agent (A2A) Sub-Contracting",
+        title: "Agent-to-agent (A2A) sub-contracting",
         detail:
-          "Enable an AI agent with a $5.00 task mandate to autonomously hire and pay specialized third-party sub-agents $0.05 per sub-task on Arc Mainnet.",
+          "Allow an AI agent with a $5.00 task mandate to hire and pay specialized third-party sub-agents $0.05 per sub-task on Arc Mainnet.",
       },
     ],
   },
@@ -187,24 +180,27 @@ const PHASES: RoadmapPhase[] = [
 const AI_PRESETS = [
   {
     id: "short",
-    label: "Quick Prompt",
+    label: "Quick prompt",
     tokens: 320,
     cost: 0.0048,
-    output: "Verified FX spread: USDC-NGN parallel ask is 1,635.72 (+3.2% over official mid).",
+    output:
+      "Verified FX spread: USDC-NGN parallel ask is 1,635.72 (+3.2% over official mid).",
   },
   {
     id: "medium",
-    label: "Build UI Component",
+    label: "UI component",
     tokens: 1650,
     cost: 0.0248,
-    output: "Generated responsive MirrorCard.tsx with pointer-tracked radial glass sheen and WCAG AA contrast.",
+    output:
+      "Generated responsive SettlementLedger.tsx with tabular figures and WCAG AA contrast.",
   },
   {
     id: "long",
-    label: "Full Contract Audit",
+    label: "Contract audit",
     tokens: 4800,
     cost: 0.072,
-    output: "Completed static + invariant review: 0 Critical, 0 High. Confirmed CEI pattern & EIP-712 nonce monotonicity.",
+    output:
+      "Completed static and invariant review: 0 critical, 0 high. Confirmed CEI pattern and EIP-712 nonce monotonicity.",
   },
 ];
 
@@ -216,14 +212,16 @@ const SOURCE_CHAINS = [
 ];
 
 export default function RoadmapPage() {
-  const [filter, setFilter] = useState<"all" | "shipped" | "next" | "future">("all");
+  const [filter, setFilter] = useState<"all" | "shipped" | "next" | "future">(
+    "all"
+  );
 
-  // Interactive Future Possibility 1: Dynamic Token-Metered AI Simulator
   const [presetIdx, setPresetIdx] = useState(1);
-  const [aiPhase, setAiPhase] = useState<"idle" | "reserve" | "stream" | "settled">("idle");
+  const [aiPhase, setAiPhase] = useState<
+    "idle" | "reserve" | "stream" | "settled"
+  >("idle");
   const [streamedText, setStreamedText] = useState("");
 
-  // Interactive Future Possibility 2: Cross-Chain Top-Up Visualizer
   const [sourceChain, setSourceChain] = useState(SOURCE_CHAINS[0]);
   const [bridging, setBridging] = useState(false);
   const [bridgeDone, setBridgeDone] = useState(false);
@@ -247,7 +245,7 @@ export default function RoadmapPage() {
           setAiPhase("settled");
         }
       }, 22);
-    }, 450);
+    }, 350);
   }
 
   function runBridgeSimulation() {
@@ -256,41 +254,26 @@ export default function RoadmapPage() {
     setTimeout(() => {
       setBridging(false);
       setBridgeDone(true);
-    }, 1050);
+    }, 650);
   }
 
   const visiblePhases =
     filter === "all" ? PHASES : PHASES.filter((p) => p.status === filter);
 
   return (
-    <div className="arc-daylight-bg relative min-h-screen overflow-hidden text-slate-900">
-      <div
-        aria-hidden="true"
-        className="animate-orb pointer-events-none fixed -left-24 top-12 h-[420px] w-[420px] rounded-full bg-sky-300/30 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="animate-orb-reverse pointer-events-none fixed -right-24 top-48 h-[440px] w-[440px] rounded-full bg-violet-300/25 blur-3xl"
-      />
-      <div aria-hidden="true" className="arc-light-grid pointer-events-none fixed inset-0 z-0" />
-
+    <div className="flex min-h-screen flex-col bg-bg text-ink">
       <TopNav />
 
-      <main className="relative z-10 mx-auto w-full max-w-[1440px] px-5 pb-28 pt-10 sm:px-8">
-        {/* HERO HEADER */}
-        <section className="animate-pop flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/85 px-3.5 py-1 text-xs font-semibold text-blue-700 shadow-2xs">
-              <Network className="h-3.5 w-3.5" />
-              Technical Architecture &amp; Protocol Roadmap
-            </div>
-            <h1 className="prism-text mt-4 font-display text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-              From pay-per-call links to autonomous agentic commerce.
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-10 sm:px-8 sm:py-14">
+        {/* Header */}
+        <section className="animate-settle flex flex-wrap items-end justify-between gap-6">
+          <div className="max-w-[65ch]">
+            <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-[-0.025em] text-ink sm:text-5xl">
+              Protocol roadmap and technical architecture
             </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600">
-              Every milestone we’ve shipped on Arc Testnet—and the protocol upgrades
-              unlocking fractional LLM compute, &lt;500ms cross-chain funding, and
-              agent-to-agent settlement.
+            <p className="mt-4 text-lg leading-relaxed text-ink-muted">
+              What is live today on Arc Testnet alongside upcoming upgrades for
+              cross-chain top-ups and token-metered AI billing.
             </p>
           </div>
 
@@ -299,59 +282,61 @@ export default function RoadmapPage() {
               href={FIGJAM_ROADMAP_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-2xl border border-violet-200 bg-white/90 px-5 py-3 text-sm font-semibold text-violet-800 shadow-xs transition hover:-translate-y-0.5 hover:border-violet-400"
+              className="btn-secondary text-sm"
             >
-              Open FigJam Diagram
-              <ExternalLink className="h-4 w-4" />
+              Open FigJam diagram
+              <ExternalLink className="h-4 w-4" strokeWidth={1.75} />
             </a>
-            <Link
-              href="/create"
-              className="btn-prism inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold"
-            >
-              Try Phase 0 Live
-              <ArrowRight className="h-4 w-4" />
+            <Link href="/create" className="btn-primary text-sm">
+              Try Phase 0 live
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
             </Link>
           </div>
         </section>
 
-        {/* INTERACTIVE FUTURE POSSIBILITIES LAB (2 LIVE MOTION GRAPHIC SIMULATORS) */}
+        {/* Interactive Previews */}
         <section className="mt-12 grid gap-6 lg:grid-cols-12">
-          {/* Simulator 1: Phase 2 Fractional AI / Token-Metered Call */}
-          <MirrorCard tilt className="p-7 lg:col-span-7" glowColor="rgba(124, 58, 237, 0.14)">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
-                  <Cpu className="h-5 w-5" />
+          {/* Simulator 1: Phase 2 Token Metering */}
+          <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8 lg:col-span-7">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-line bg-surface-subtle text-ink">
+                  <Cpu className="h-5 w-5" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-display text-lg font-bold text-slate-900">
-                      Future Preview: Pay-Per-Prompt AI &amp; Compute
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-lg font-semibold text-ink">
+                      Pay-per-prompt AI metering
                     </h2>
-                    <span className="rounded-full bg-violet-100 px-2.5 py-0.5 font-mono text-[10px] font-bold text-violet-700">
-                      Phase 2
+                    <span className="rounded-[var(--radius-sm)] bg-surface-subtle px-2 py-0.5 font-mono text-xs font-semibold text-ink-muted">
+                      Phase 2 preview
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500">
-                    Wrap an LLM or GPU key — reserve a ceiling, stream tokens, bill exact usage.
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Reserve a ceiling, stream tokens, and settle exact usage.
                   </p>
                 </div>
               </div>
 
-              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100/80 p-1">
+              <div
+                role="group"
+                aria-label="Prompt size preset"
+                className="inline-flex rounded-[var(--radius-md)] border border-line-control bg-surface-subtle p-1"
+              >
                 {AI_PRESETS.map((p, idx) => (
                   <button
                     key={p.id}
                     type="button"
+                    aria-pressed={presetIdx === idx}
                     onClick={() => {
                       setPresetIdx(idx);
                       setAiPhase("idle");
                       setStreamedText("");
                     }}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                    className={`min-h-[36px] rounded-[var(--radius-sm)] px-3 text-xs font-semibold transition-colors duration-150 ${
                       presetIdx === idx
-                        ? "bg-white text-violet-700 shadow-2xs"
-                        : "text-slate-600 hover:text-slate-900"
+                        ? "bg-surface text-ink"
+                        : "text-ink-muted hover:text-ink"
                     }`}
                   >
                     {p.label}
@@ -360,229 +345,206 @@ export default function RoadmapPage() {
               </div>
             </div>
 
-            {/* 3-Step Animated Settlement Meter */}
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            <dl className="mt-6 grid gap-3 sm:grid-cols-3">
               <div
-                className={`rounded-2xl border p-3.5 transition-all ${
+                className={`rounded-[var(--radius-md)] border p-4 transition-colors duration-150 ${
                   aiPhase === "reserve"
-                    ? "scale-[1.02] border-blue-400 bg-blue-50 shadow-sm"
-                    : "border-slate-200 bg-white/90"
+                    ? "border-accent bg-accent-soft"
+                    : "border-line bg-surface-subtle"
                 }`}
               >
-                <div className="font-mono text-[10px] font-bold uppercase text-slate-400">
-                  1. Pre-Auth Ceiling
-                </div>
-                <div className="mt-1 font-display text-xl font-bold text-slate-900">
+                <dt className="text-xs font-semibold text-ink-muted">
+                  Pre-auth ceiling
+                </dt>
+                <dd className="mt-1 font-mono text-xl font-semibold tabular-nums text-ink">
                   ${ceiling.toFixed(2)}
+                </dd>
+                <div className="mt-0.5 text-xs text-ink-muted">
+                  Locked before prompt
                 </div>
-                <div className="text-[11px] text-slate-500">Locked before prompt</div>
               </div>
 
               <div
-                className={`rounded-2xl border p-3.5 transition-all ${
+                className={`rounded-[var(--radius-md)] border p-4 transition-colors duration-150 ${
                   aiPhase === "stream"
-                    ? "scale-[1.02] border-violet-400 bg-violet-50 shadow-sm"
-                    : "border-slate-200 bg-white/90"
+                    ? "border-accent bg-accent-soft"
+                    : "border-line bg-surface-subtle"
                 }`}
               >
-                <div className="font-mono text-[10px] font-bold uppercase text-slate-400">
-                  2. Exact Token Bill
-                </div>
-                <div className="mt-1 font-display text-xl font-bold text-violet-700">
+                <dt className="text-xs font-semibold text-ink-muted">
+                  Exact token bill
+                </dt>
+                <dd className="mt-1 font-mono text-xl font-semibold tabular-nums text-ink">
                   ${activePreset.cost.toFixed(4)}
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  {activePreset.tokens.toLocaleString()} tokens metered
+                </dd>
+                <div className="mt-0.5 font-mono text-xs tabular-nums text-ink-muted">
+                  {activePreset.tokens.toLocaleString()} tokens
                 </div>
               </div>
 
               <div
-                className={`rounded-2xl border p-3.5 transition-all ${
+                className={`rounded-[var(--radius-md)] border p-4 transition-colors duration-150 ${
                   aiPhase === "settled"
-                    ? "scale-[1.02] border-emerald-400 bg-emerald-50 shadow-sm"
-                    : "border-slate-200 bg-white/90"
+                    ? "border-success/40 bg-success-soft"
+                    : "border-line bg-surface-subtle"
                 }`}
               >
-                <div className="font-mono text-[10px] font-bold uppercase text-slate-400">
-                  3. Instant Release
-                </div>
-                <div className="mt-1 font-display text-xl font-bold text-emerald-700">
+                <dt className="text-xs font-semibold text-ink-muted">
+                  Released to mandate
+                </dt>
+                <dd className="mt-1 font-mono text-xl font-semibold tabular-nums text-success">
                   +${released.toFixed(4)}
+                </dd>
+                <div className="mt-0.5 text-xs text-ink-muted">
+                  Returned immediately
                 </div>
-                <div className="text-[11px] text-slate-500">Returned to mandate</div>
               </div>
-            </div>
+            </dl>
 
-            {/* Simulated Live Stream Output */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#0B1120] p-4 font-mono text-xs text-sky-100">
-              <div className="min-h-[38px] flex-1">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-md)] border border-code-line bg-code-bg p-4 font-mono text-xs text-code-text">
+              <div className="min-h-[40px] flex-1 leading-relaxed">
                 {streamedText ? (
-                  <span>
-                    {streamedText}
-                    {aiPhase === "stream" && (
-                      <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-sky-400 align-middle" />
-                    )}
-                  </span>
+                  <span>{streamedText}</span>
                 ) : (
-                  <span className="text-slate-400">
-                    Click &ldquo;Simulate Token Call&rdquo; to preview dynamic post-call
-                    token metering...
+                  <span className="text-code-muted">
+                    Select Simulate token call to preview dynamic post-call
+                    token settlement.
                   </span>
                 )}
               </div>
               <button
                 type="button"
                 onClick={runAiSimulation}
-                className="btn-prism inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 font-sans text-xs font-semibold"
+                className="btn-primary shrink-0 font-sans text-xs"
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                Simulate Token Call
+                <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Simulate token call
               </button>
             </div>
-          </MirrorCard>
+          </div>
 
-          {/* Simulator 2: Phase 1 Cross-Chain Circle Gateway Visualizer */}
-          <MirrorCard tilt className="p-7 lg:col-span-5" glowColor="rgba(6, 182, 212, 0.16)">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cyan-100 text-cyan-700">
-                <Globe className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="font-display text-lg font-bold text-slate-900">
-                    Cross-Chain Top-Ups
-                  </h2>
-                  <span className="rounded-full bg-blue-100 px-2.5 py-0.5 font-mono text-[10px] font-bold text-blue-700">
-                    Phase 1
-                  </span>
+          {/* Simulator 2: Phase 1 Cross-Chain Top-Up */}
+          <div className="flex flex-col justify-between rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8 lg:col-span-5">
+            <div>
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-line bg-surface-subtle text-ink">
+                  <Globe className="h-5 w-5" strokeWidth={1.75} />
                 </div>
-                <p className="text-xs text-slate-500">
-                  Fund Arc mandates from any chain via Circle Gateway in &lt;500ms.
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {SOURCE_CHAINS.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => {
-                    setSourceChain(c);
-                    setBridgeDone(false);
-                  }}
-                  className={`rounded-xl py-2 text-xs font-semibold transition ${
-                    sourceChain.id === c.id
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "border border-slate-200 bg-white text-slate-700 hover:border-blue-300"
-                  }`}
-                >
-                  {c.name}
-                </button>
-              ))}
-            </div>
-
-            {/* Animated Optical Bridge Beam */}
-            <div className="relative mt-6 overflow-hidden rounded-2xl border border-cyan-200/80 bg-gradient-to-r from-blue-50 via-white to-cyan-50 p-5">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                <span>{sourceChain.name} USDC</span>
-                <span className="font-mono text-[11px] text-blue-600">
-                  Circle Gateway · {sourceChain.latency}
-                </span>
-                <span>Arc Vault</span>
-              </div>
-
-              <svg
-                aria-hidden="true"
-                className="mt-3 h-6 w-full"
-                viewBox="0 0 400 24"
-                preserveAspectRatio="none"
-              >
-                <line
-                  x1="10"
-                  y1="12"
-                  x2="390"
-                  y2="12"
-                  stroke="rgba(37, 99, 235, 0.16)"
-                  strokeWidth="2"
-                  strokeDasharray="5 5"
-                />
-                <line
-                  x1="10"
-                  y1="12"
-                  x2="390"
-                  y2="12"
-                  stroke="#0284c7"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  className="animate-beam"
-                />
-              </svg>
-
-              {bridging && (
-                <div className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2">
-                  <div className="animate-coin inline-flex items-center gap-1 rounded-full bg-cyan-600 px-3 py-1 font-mono text-[11px] font-bold text-white shadow-lg">
-                    <Coins className="h-3 w-3" />
-                    $5.00 USDC
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-lg font-semibold text-ink">
+                      Cross-chain top-ups
+                    </h2>
+                    <span className="rounded-[var(--radius-sm)] bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent-hover">
+                      Phase 1 preview
+                    </span>
                   </div>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Fund Arc mandates from any chain via Circle Gateway.
+                  </p>
                 </div>
-              )}
-
-              <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-                <span>Est. source gas: {sourceChain.fee}</span>
-                {bridgeDone && (
-                  <span className="animate-pop inline-flex items-center gap-1 font-semibold text-emerald-700">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Credited on Arc!
-                  </span>
-                )}
               </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {SOURCE_CHAINS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={sourceChain.id === c.id}
+                    onClick={() => {
+                      setSourceChain(c);
+                      setBridgeDone(false);
+                    }}
+                    className={`min-h-[44px] rounded-[var(--radius-md)] border text-xs font-semibold transition-colors duration-150 ${
+                      sourceChain.id === c.id
+                        ? "border-accent bg-accent text-white"
+                        : "border-line-control bg-surface text-ink hover:bg-surface-subtle"
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+
+              <dl className="mt-5 divide-y divide-line rounded-[var(--radius-md)] border border-line bg-surface-subtle px-4">
+                <div className="flex items-center justify-between py-3 text-xs">
+                  <dt className="text-ink-muted">Route</dt>
+                  <dd className="font-mono font-semibold text-ink">
+                    {sourceChain.name} USDC → Circle Gateway → Arc Vault
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-3 text-xs">
+                  <dt className="text-ink-muted">Settlement latency</dt>
+                  <dd className="font-mono font-semibold tabular-nums text-ink">
+                    {sourceChain.latency}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-3 text-xs">
+                  <dt className="text-ink-muted">Estimated source gas</dt>
+                  <dd className="font-mono font-semibold tabular-nums text-ink">
+                    {sourceChain.fee}
+                  </dd>
+                </div>
+                {bridgeDone && (
+                  <div className="flex items-center justify-between py-3 text-xs">
+                    <dt className="text-ink-muted">Status</dt>
+                    <dd className="inline-flex items-center gap-1.5 font-semibold text-success">
+                      <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
+                      $5.00 credited on Arc
+                    </dd>
+                  </div>
+                )}
+              </dl>
             </div>
 
             <button
               type="button"
               disabled={bridging}
               onClick={runBridgeSimulation}
-              className="btn-prism mt-5 flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-xs font-semibold disabled:opacity-50"
+              className="btn-primary mt-5 w-full text-xs"
             >
-              <Zap className="h-4 w-4" />
+              <Zap className="h-4 w-4" strokeWidth={1.75} />
               {bridging
-                ? `Bridging from ${sourceChain.name}...`
-                : `Simulate ${sourceChain.name} → Arc Top-Up`}
+                ? `Settling from ${sourceChain.name}…`
+                : `Simulate ${sourceChain.name} top-up`}
             </button>
-          </MirrorCard>
+          </div>
         </section>
 
-        {/* PHASE FILTER PILLS */}
+        {/* Filterable Milestone Ledger */}
         <section className="mt-16">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="font-display text-2xl font-bold text-slate-900 sm:text-3xl">
-                Technical Execution Timeline
+              <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+                Execution timeline
               </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Inspect shipped milestones and upcoming smart-contract &amp; gateway
-                upgrades.
+              <p className="mt-1 text-base text-ink-muted">
+                Shipped contracts and upcoming gateway releases.
               </p>
             </div>
 
-            <div className="inline-flex rounded-2xl border border-slate-200 bg-white/85 p-1 shadow-2xs backdrop-blur">
+            <div
+              role="group"
+              aria-label="Filter phases"
+              className="inline-flex flex-wrap rounded-[var(--radius-md)] border border-line-control bg-surface p-1"
+            >
               {(
                 [
-                  { id: "all", label: "All Phases" },
+                  { id: "all", label: "All phases" },
                   { id: "shipped", label: "Shipped" },
                   { id: "next", label: "Next" },
-                  { id: "future", label: "Future" },
+                  { id: "future", label: "Planned" },
                 ] as const
               ).map((t) => (
                 <button
                   key={t.id}
                   type="button"
+                  aria-pressed={filter === t.id}
                   onClick={() => setFilter(t.id)}
-                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                  className={`min-h-[40px] rounded-[var(--radius-sm)] px-3.5 text-xs font-semibold transition-colors duration-150 ${
                     filter === t.id
-                      ? "bg-blue-600 text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-accent text-white"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   {t.label}
@@ -591,137 +553,118 @@ export default function RoadmapPage() {
             </div>
           </div>
 
-          {/* VERTICAL OPTICAL TIMELINE */}
-          <div className="relative mt-8 space-y-7 pl-6 sm:pl-10">
-            {/* Glowing vertical optical track */}
-            <div
-              aria-hidden="true"
-              className="absolute bottom-4 left-2.5 top-4 w-0.5 bg-gradient-to-b from-emerald-500 via-blue-500 to-violet-500 sm:left-4"
-            />
-
+          <div className="mt-8 space-y-6">
             {visiblePhases.map((item) => (
-              <div key={item.id} className="relative">
-                {/* Pulsing timeline node */}
-                <span className="absolute -left-[22px] top-7 flex h-4 w-4 items-center justify-center sm:-left-[32px]">
-                  {item.status === "shipped" && (
-                    <span className="animate-halo absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
-                  )}
-                  <span
-                    className={`relative inline-flex h-3.5 w-3.5 rounded-full ring-4 ring-white ${
-                      item.status === "shipped"
-                        ? "bg-emerald-500"
-                        : item.status === "next"
-                        ? "bg-blue-600"
-                        : "bg-violet-500"
-                    }`}
-                  />
-                </span>
+              <article
+                key={item.id}
+                className="rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="max-w-[65ch]">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-mono text-xs font-semibold text-ink-muted">
+                        {item.phase}
+                      </span>
+                      <span className="text-xs text-ink-muted">
+                        {item.timeframe}
+                      </span>
+                      <span
+                        className={`rounded-[var(--radius-sm)] px-2.5 py-0.5 text-xs font-semibold ${
+                          item.status === "shipped"
+                            ? "bg-success-soft text-success"
+                            : item.status === "next"
+                            ? "bg-accent-soft text-accent-hover"
+                            : "bg-surface-subtle text-ink-muted"
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    </div>
+                    <h3 className="mt-2 font-display text-2xl font-semibold text-ink">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                      {item.summary}
+                    </p>
+                  </div>
+                </div>
 
-                <MirrorCard className="p-6 sm:p-8">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="font-mono text-xs font-bold uppercase tracking-wider text-blue-700">
-                          {item.phase} · {item.timeframe}
-                        </span>
-                        <span
-                          className={`rounded-full px-3 py-0.5 text-[11px] font-bold ${
-                            item.status === "shipped"
-                              ? "bg-emerald-100 text-emerald-800"
-                              : item.status === "next"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-violet-100 text-violet-800"
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
+                {/* Spec tags */}
+                <ul className="mt-5 flex flex-wrap gap-2">
+                  {item.specs.map((spec) => (
+                    <li
+                      key={spec}
+                      className="rounded-[var(--radius-sm)] border border-line bg-surface-subtle px-2.5 py-1 font-mono text-xs text-ink"
+                    >
+                      {spec}
+                    </li>
+                  ))}
+                </ul>
+
+                {/* Deliverables */}
+                <div className="mt-6 grid gap-4 md:grid-cols-2">
+                  {item.deliverables.map((d) => (
+                    <div
+                      key={d.title}
+                      className="rounded-[var(--radius-md)] border border-line bg-surface-subtle p-4"
+                    >
+                      <div className="flex items-start gap-2 text-sm font-semibold text-ink">
+                        {d.done ? (
+                          <CheckCircle2
+                            className="mt-0.5 h-4 w-4 shrink-0 text-success"
+                            strokeWidth={1.75}
+                          />
+                        ) : item.status === "next" ? (
+                          <Radio
+                            className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                            strokeWidth={1.75}
+                          />
+                        ) : (
+                          <Layers
+                            className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted"
+                            strokeWidth={1.75}
+                          />
+                        )}
+                        <span>{d.title}</span>
                       </div>
-                      <h3 className="mt-2 font-display text-2xl font-bold text-slate-900">
-                        {item.title}
-                      </h3>
-                      <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600">
-                        {item.summary}
+                      <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                        {d.detail}
                       </p>
                     </div>
-                  </div>
-
-                  {/* Technical Spec Chips */}
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {item.specs.map((spec) => (
-                      <span
-                        key={spec}
-                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-medium text-slate-700"
-                      >
-                        {spec}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Deliverable Cards */}
-                  <div className="mt-5 grid gap-3.5 md:grid-cols-2">
-                    {item.deliverables.map((d) => (
-                      <div
-                        key={d.title}
-                        className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 transition hover:border-blue-200"
-                      >
-                        <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                          {d.done ? (
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
-                          ) : item.status === "next" ? (
-                            <Radio className="h-4 w-4 shrink-0 text-blue-600" />
-                          ) : (
-                            <Layers className="h-4 w-4 shrink-0 text-violet-500" />
-                          )}
-                          <span>{d.title}</span>
-                        </div>
-                        <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                          {d.detail}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </MirrorCard>
-              </div>
+                  ))}
+                </div>
+              </article>
             ))}
           </div>
         </section>
 
-        {/* BOTTOM CTA */}
-        <section className="mt-20">
-          <MirrorCard className="flex flex-wrap items-center justify-between gap-6 p-8">
-            <div className="flex items-start gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
-                <Bot className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="font-display text-2xl font-bold text-slate-900">
-                  Phase 0 is live today on Arc Testnet.
-                </h3>
-                <p className="mt-1 text-sm text-slate-600">
-                  Integrate your API in 2 minutes or explore the editable FigJam
-                  architecture board.
-                </p>
-              </div>
+        {/* Bottom CTA */}
+        <section className="mt-16">
+          <div className="flex flex-wrap items-center justify-between gap-6 rounded-[var(--radius-lg)] border border-line bg-surface p-8">
+            <div className="max-w-[56ch]">
+              <h2 className="font-display text-2xl font-semibold text-ink">
+                Phase 0 is running on Arc Testnet
+              </h2>
+              <p className="mt-1.5 text-base text-ink-muted">
+                Read the 2-minute integration guide or publish an endpoint on
+                /create.
+              </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link
-                href="/docs"
-                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition hover:border-blue-300"
-              >
-                <ShieldCheck className="h-4 w-4 text-blue-600" />
-                Read Docs
+              <Link href="/docs" className="btn-secondary text-sm">
+                <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
+                Read docs
               </Link>
-              <Link
-                href="/create"
-                className="btn-prism inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-semibold"
-              >
-                Create a Paid Link
-                <ArrowRight className="h-4 w-4" />
+              <Link href="/create" className="btn-primary text-sm">
+                Create a paid link
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
               </Link>
             </div>
-          </MirrorCard>
+          </div>
         </section>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

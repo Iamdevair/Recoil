@@ -1,16 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   Bot,
   Check,
   CheckCircle2,
-  Coins,
   Copy,
+  ExternalLink,
   Lock,
   Play,
   RotateCcw,
-  Sparkles,
   Wallet,
   X,
 } from "lucide-react";
@@ -21,7 +21,7 @@ import {
   type EndpointRecord,
   type SessionMandate,
 } from "@recoil/shared";
-import { MirrorCard } from "@/components/MirrorCard";
+import { SiteFooter } from "@/components/SiteFooter";
 import { TopNav } from "@/components/TopNav";
 import { useWallet } from "@/components/WalletProvider";
 import {
@@ -34,7 +34,9 @@ import {
 function randomBytes32(): `0x${string}` {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
-  return `0x${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+  return `0x${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(
+    ""
+  )}`;
 }
 
 interface QuotePayload {
@@ -48,7 +50,9 @@ interface QuotePayload {
 
 export default function TryAndPayPage() {
   const { walletAddress, refreshBalances } = useWallet();
-  const [endpoints, setEndpoints] = useState<Omit<EndpointRecord, "originSecret">[]>([]);
+  const [endpoints, setEndpoints] = useState<
+    Omit<EndpointRecord, "originSecret">[]
+  >([]);
   const [sessions, setSessions] = useState<SessionMandate[]>([]);
   const [receipts, setReceipts] = useState<CallReceipt[]>([]);
   const [gatewayOnline, setGatewayOnline] = useState(true);
@@ -59,7 +63,6 @@ export default function TryAndPayPage() {
   const [customInput, setCustomInput] = useState("");
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [stepLabel, setStepLabel] = useState<string | null>(null);
-  const [coinAnimating, setCoinAnimating] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
   const [agentModalOpen, setAgentModalOpen] = useState(false);
   const [copiedAgent, setCopiedAgent] = useState(false);
@@ -76,11 +79,10 @@ export default function TryAndPayPage() {
 
   const refreshData = useCallback(async () => {
     try {
-      // Strict isolation:
-      // - Wallet connected -> ONLY this wallet's links, budgets, and activity
-      // - Disconnected     -> ONLY demo links, demo budgets, and demo activity
       const epUrl = walletAddress
-        ? `${GATEWAY_URL}/api/endpoints?creator=${encodeURIComponent(walletAddress)}`
+        ? `${GATEWAY_URL}/api/endpoints?creator=${encodeURIComponent(
+            walletAddress
+          )}`
         : `${GATEWAY_URL}/api/endpoints?demoOnly=true`;
       const buyerAddr = walletAddress ?? DEMO_BUYER;
       const buyerQuery = `?buyer=${encodeURIComponent(buyerAddr)}`;
@@ -132,6 +134,15 @@ export default function TryAndPayPage() {
     void refreshData();
   }, [refreshData]);
 
+  useEffect(() => {
+    if (!agentModalOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setAgentModalOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [agentModalOpen]);
+
   const activeSession =
     sessions.find((s) => s.sessionId === activeSessionId) ??
     sessions.find((s) => !s.closed && s.endpointSlug === selectedSlug) ??
@@ -141,7 +152,6 @@ export default function TryAndPayPage() {
   const selectedEndpoint =
     endpoints.find((e) => e.slug === selectedSlug) ?? endpoints[0] ?? null;
 
-  // Auto-prefill creator's sampleInput (or friendly RPC default) whenever the selected link changes!
   useEffect(() => {
     if (selectedEndpoint?.sampleInput) {
       setCustomInput(selectedEndpoint.sampleInput);
@@ -149,16 +159,24 @@ export default function TryAndPayPage() {
       selectedEndpoint?.originUrl &&
       /alchemy\.com|infura\.io|rpc\./i.test(selectedEndpoint.originUrl)
     ) {
-      setCustomInput('{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}');
+      setCustomInput(
+        '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}'
+      );
     } else {
       setCustomInput("");
     }
-  }, [selectedEndpoint?.slug, selectedEndpoint?.sampleInput, selectedEndpoint?.originUrl]);
+  }, [
+    selectedEndpoint?.slug,
+    selectedEndpoint?.sampleInput,
+    selectedEndpoint?.originUrl,
+  ]);
 
   async function startBudget(useWallet: boolean) {
     if (!selectedEndpoint) return;
     setStepLabel(
-      useWallet ? "Confirming USDC deposit in wallet..." : "Setting up your budget..."
+      useWallet
+        ? "Confirming USDC deposit in wallet…"
+        : "Opening demo mandate…"
     );
     setNotice(null);
     try {
@@ -183,32 +201,34 @@ export default function TryAndPayPage() {
         body: JSON.stringify({
           sessionId,
           endpointSlug: selectedEndpoint.slug,
-          buyer: walletAddress ?? "0x1111111111111111111111111111111111111111",
+          buyer: walletAddress ?? DEMO_BUYER,
           maxSpendUsdc: maxSpendRaw.toString(),
           expiresAt,
           onChainTxHash,
         }),
       });
-      const data = (await res.json()) as { session?: SessionMandate; error?: string };
-      if (!res.ok || !data.session) throw new Error(data.error ?? "Could not start budget");
+      const data = (await res.json()) as {
+        session?: SessionMandate;
+        error?: string;
+      };
+      if (!res.ok || !data.session) {
+        throw new Error(data.error ?? "Could not create spending cap.");
+      }
 
       setActiveSessionId(data.session.sessionId);
       setNotice(
         onChainTxHash
-          ? `Funded $${budgetUsd} on Arc Testnet! Your balance updated above.`
-          : `Ready! You now have a $${budgetUsd} spending limit for ${selectedEndpoint.name}.`
+          ? `Funded $${budgetUsd} USDC on Arc Testnet.`
+          : `Created $${budgetUsd} demo cap for ${selectedEndpoint.name}.`
       );
       await refreshData();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Could not start budget");
+      setNotice(
+        err instanceof Error ? err.message : "Could not create spending cap."
+      );
     } finally {
       setStepLabel(null);
     }
-  }
-
-  function triggerCoinPulse() {
-    setCoinAnimating(true);
-    setTimeout(() => setCoinAnimating(false), 1000);
   }
 
   const isFxDemo =
@@ -217,7 +237,10 @@ export default function TryAndPayPage() {
 
   const isRpcEndpoint =
     Boolean(selectedEndpoint?.sampleInput?.includes('"jsonrpc"')) ||
-    Boolean(selectedEndpoint?.originUrl && /alchemy\.com|infura\.io|rpc\./i.test(selectedEndpoint.originUrl));
+    Boolean(
+      selectedEndpoint?.originUrl &&
+        /alchemy\.com|infura\.io|rpc\./i.test(selectedEndpoint.originUrl)
+    );
 
   async function callPaidLink(withoutPaying = false) {
     const slug = activeSession?.endpointSlug ?? selectedSlug;
@@ -229,7 +252,7 @@ export default function TryAndPayPage() {
       ? `?${customInput.trim().replace(/^\?/, "")}`
       : "";
 
-    setStepLabel("Calling link...");
+    setStepLabel("Calling endpoint…");
     setNotice(null);
     try {
       const res = await fetch(`${GATEWAY_URL}/p/${slug}${queryStr}`, {
@@ -249,9 +272,8 @@ export default function TryAndPayPage() {
       } catch {
         // plain text response
       }
-      if (res.ok) triggerCoinPulse();
       setLastResult({
-        title: withoutPaying ? "Tried Without Paying" : "Paid Link Call",
+        title: withoutPaying ? "Call without payment" : "HTTP proxy call",
         status: res.status,
         paid: formatUsdc(res.headers.get("x-recoil-cost-usdc") ?? "0"),
         quote:
@@ -262,7 +284,9 @@ export default function TryAndPayPage() {
       });
       await refreshData();
     } catch {
-      setNotice("Could not reach gateway — make sure it is running.");
+      setNotice(
+        "Could not reach gateway. Confirm the local gateway is running."
+      );
     } finally {
       setStepLabel(null);
     }
@@ -270,7 +294,7 @@ export default function TryAndPayPage() {
 
   async function callAsAiAssistant() {
     if (!activeSession) return;
-    setStepLabel("Running AI Assistant tool...");
+    setStepLabel("Calling MCP tool…");
     setNotice(null);
     try {
       const res = await fetch(`${GATEWAY_URL}/mcp`, {
@@ -296,17 +320,18 @@ export default function TryAndPayPage() {
         };
       };
       const status = rpc.result?._meta?.httpStatus ?? res.status;
-      if (status >= 200 && status < 300) triggerCoinPulse();
       let parsedQuote: QuotePayload | undefined;
       try {
         if (rpc.result?.content?.[0]?.text) {
-          parsedQuote = JSON.parse(rpc.result.content[0].text) as QuotePayload;
+          parsedQuote = JSON.parse(
+            rpc.result.content[0].text
+          ) as QuotePayload;
         }
       } catch {
         // non-JSON text
       }
       setLastResult({
-        title: "AI Assistant Call (MCP)",
+        title: "MCP tool call",
         status,
         paid: formatUsdc(rpc.result?._meta?.costUsdc ?? "0"),
         quote: parsedQuote,
@@ -314,7 +339,7 @@ export default function TryAndPayPage() {
       });
       await refreshData();
     } catch {
-      setNotice("AI assistant call failed.");
+      setNotice("MCP tool call failed.");
     } finally {
       setStepLabel(null);
     }
@@ -322,7 +347,7 @@ export default function TryAndPayPage() {
 
   async function handleRefund() {
     if (!activeSession) return;
-    setStepLabel("Returning unused funds...");
+    setStepLabel("Returning unused funds…");
     setNotice(null);
     try {
       if (walletAddress && activeSession.onChainTxHash) {
@@ -337,7 +362,7 @@ export default function TryAndPayPage() {
       );
       const data = (await res.json()) as { refundedUsdc?: string };
       setNotice(
-        `Returned $${formatUsdc(data.refundedUsdc ?? "0")} of unused budget instantly!`
+        `Returned $${formatUsdc(data.refundedUsdc ?? "0")} of unused funds.`
       );
       await refreshData();
     } catch {
@@ -352,10 +377,15 @@ export default function TryAndPayPage() {
   const spentRaw = activeSession ? BigInt(activeSession.spentUsdc) : 0n;
   const remainingRaw = activeSession ? maxRaw - spentRaw : 0n;
   const remainingPct = activeSession
-    ? Math.max(0, Math.min(100, Number((remainingRaw * 100n) / (maxRaw || 1n))))
+    ? Math.max(
+        0,
+        Math.min(100, Number((remainingRaw * 100n) / (maxRaw || 1n)))
+      )
     : 0;
-  const ringCircumference = 2 * Math.PI * 44;
-  const ringOffset = ringCircumference * (1 - remainingPct / 100);
+
+  const activeCallPrice = selectedEndpoint
+    ? formatUsdc(selectedEndpoint.pricePerCallUsdc)
+    : "0.01";
 
   const agentConfigJson = activeSession
     ? JSON.stringify(
@@ -381,104 +411,98 @@ export default function TryAndPayPage() {
   }
 
   return (
-    <div className="arc-daylight-bg relative min-h-screen overflow-hidden text-slate-900">
-      <div
-        aria-hidden="true"
-        className="animate-orb pointer-events-none fixed -left-24 top-16 h-96 w-96 rounded-full bg-cyan-300/30 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="animate-orb-reverse pointer-events-none fixed -right-24 bottom-12 h-96 w-96 rounded-full bg-blue-300/30 blur-3xl"
-      />
-      <div aria-hidden="true" className="arc-light-grid pointer-events-none fixed inset-0 z-0" />
-
+    <div className="flex min-h-screen flex-col bg-bg text-ink">
       <TopNav />
 
-      <main className="relative z-10 mx-auto w-full max-w-[1440px] px-5 py-8 sm:px-8">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-8 sm:py-12">
         {!gatewayOnline && (
-          <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-sm text-amber-900">
-            Local service isn’t running yet. Start it with{" "}
-            <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">
+          <div className="mb-6 rounded-[var(--radius-md)] border border-line bg-notice-soft px-5 py-3.5 text-sm text-notice">
+            Local gateway is offline. Run{" "}
+            <code className="rounded-[var(--radius-sm)] bg-surface px-1.5 py-0.5 font-mono text-xs text-ink">
               npm run dev:gateway
             </code>{" "}
             to call paid links live.
           </div>
         )}
 
-        {/* Full-Width 12-Column Split Workspace */}
-        <div className="grid items-start gap-7 lg:grid-cols-12">
-          {/* LEFT COLUMN (5 cols): Marketplace Picker + Personal Budget */}
+        <div className="grid items-start gap-8 lg:grid-cols-12">
+          {/* LEFT COLUMN (5 cols): Link Picker + Mandate Cap */}
           <div className="space-y-6 lg:col-span-5">
-            <MirrorCard className="animate-pop p-7">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h1 className="font-display text-2xl font-bold text-slate-900">
-                    {walletAddress ? "Your Paid Links" : "Try & Pay (Demo)"}
-                  </h1>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {walletAddress
-                      ? "Fund a spending limit from your wallet and test your published links live."
-                      : "Try the interactive demo link, or connect your wallet to manage your own links."}
-                  </p>
-                </div>
-              </div>
+            <section className="animate-settle rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8">
+              <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
+                {walletAddress ? "Your paid links" : "Try and pay (demo)"}
+              </h1>
+              <p className="mt-1.5 text-sm text-ink-muted">
+                {walletAddress
+                  ? "Fund a bounded USDC cap from your wallet and test your published endpoints."
+                  : "Try the live demo link with a capped budget, or connect a wallet to test your own endpoints."}
+              </p>
 
-              {/* Step 1: Scoped Link Picker */}
-              <div className="mt-5">
-                <div className="text-xs font-semibold text-slate-700">
-                  1. Choose a link ({endpoints.length})
+              {/* Link Picker */}
+              <div className="mt-6">
+                <div className="text-sm font-semibold text-ink">
+                  Choose a link ({endpoints.length})
                 </div>
                 {endpoints.length === 0 ? (
-                  <div className="mt-2 rounded-2xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
+                  <div className="mt-2 rounded-[var(--radius-md)] border border-dashed border-line p-5 text-center text-sm text-ink-muted">
                     No links found for this wallet yet. Create one on{" "}
-                    <a href="/create" className="font-semibold text-blue-600 underline">
-                      Create a Paid Link
-                    </a>
+                    <Link
+                      href="/create"
+                      className="font-semibold text-accent underline underline-offset-4"
+                    >
+                      Create link
+                    </Link>
                     .
                   </div>
                 ) : (
-                  <div className="mt-2 max-h-60 space-y-2 overflow-y-auto pr-1">
-                    {endpoints.map((ep) => (
-                      <button
-                        key={ep.slug}
-                        type="button"
-                        onClick={() => setSelectedSlug(ep.slug)}
-                        className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
-                          selectedSlug === ep.slug
-                            ? "border-blue-500 bg-blue-50/80 shadow-xs"
-                            : "border-slate-200 bg-white hover:border-blue-200"
-                        }`}
-                      >
-                        <div>
-                          <div className="text-sm font-bold text-slate-900">{ep.name}</div>
-                          <div className="font-mono text-[11px] text-slate-500">
-                            /p/{ep.slug}
+                  <div className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-1">
+                    {endpoints.map((ep) => {
+                      const selected = selectedSlug === ep.slug;
+                      return (
+                        <button
+                          key={ep.slug}
+                          type="button"
+                          onClick={() => setSelectedSlug(ep.slug)}
+                          className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[var(--radius-md)] border px-4 py-3 text-left transition-colors duration-150 ${
+                            selected
+                              ? "border-accent bg-accent-soft"
+                              : "border-line bg-surface hover:bg-surface-subtle"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-semibold text-ink">
+                              {ep.name}
+                            </div>
+                            <div className="truncate font-mono text-xs text-ink-muted">
+                              /p/{ep.slug}
+                            </div>
                           </div>
-                        </div>
-                        <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold text-blue-700">
-                          ${formatUsdc(ep.pricePerCallUsdc)}
-                        </span>
-                      </button>
-                    ))}
+                          <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-ink">
+                            ${formatUsdc(ep.pricePerCallUsdc)}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
 
-              {/* Step 2: Friendly Budget Picker */}
-              <div className="mt-5">
-                <div className="text-xs font-semibold text-slate-700">
-                  2. Set your spending limit
+              {/* Spending Limit Picker */}
+              <div className="mt-6">
+                <div className="text-sm font-semibold text-ink">
+                  Spending cap (USDC)
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {["0.50", "1.00", "5.00"].map((amt) => (
                     <button
                       key={amt}
                       type="button"
+                      aria-pressed={budgetUsd === amt}
                       onClick={() => setBudgetUsd(amt)}
-                      className={`rounded-xl py-2.5 text-sm font-bold transition ${
+                      className={`min-h-[44px] rounded-[var(--radius-md)] border font-mono text-sm font-semibold tabular-nums transition-colors duration-150 ${
                         budgetUsd === amt
-                          ? "bg-blue-600 text-white shadow-sm"
-                          : "border border-slate-200 bg-white text-slate-700 hover:border-blue-300"
+                          ? "border-accent bg-accent text-white"
+                          : "border-line-control bg-surface text-ink hover:bg-surface-subtle"
                       }`}
                     >
                       ${amt}
@@ -487,291 +511,296 @@ export default function TryAndPayPage() {
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="mt-5 flex flex-col gap-2.5">
+              {/* Start Mandate Button */}
+              <div className="mt-6">
                 {walletAddress ? (
                   <button
                     type="button"
                     disabled={busy || !selectedEndpoint}
                     onClick={() => startBudget(true)}
-                    className="btn-prism inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-semibold disabled:opacity-50"
+                    className="btn-primary w-full text-sm"
                   >
-                    <Wallet className="h-4 w-4" />
-                    {stepLabel ?? `Fund $${budgetUsd} from Wallet`}
+                    <Wallet className="h-4 w-4" strokeWidth={1.75} />
+                    {stepLabel ?? `Fund $${budgetUsd} from wallet`}
                   </button>
                 ) : (
                   <button
                     type="button"
                     disabled={busy || !selectedEndpoint}
                     onClick={() => startBudget(false)}
-                    className="btn-prism inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-semibold disabled:opacity-50"
+                    className="btn-primary w-full text-sm"
                   >
-                    <Sparkles className="h-4 w-4" />
-                    {stepLabel ?? `Start with $${budgetUsd} Demo Budget`}
+                    <Play className="h-4 w-4" strokeWidth={1.75} />
+                    {stepLabel ?? `Open $${budgetUsd} demo cap`}
                   </button>
                 )}
               </div>
 
               {notice && (
-                <div className="animate-pop mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-medium text-blue-900">
+                <div
+                  aria-live="polite"
+                  className="animate-settle mt-4 rounded-[var(--radius-md)] border border-line bg-notice-soft px-4 py-3 text-xs font-semibold text-notice"
+                >
                   {notice}
                 </div>
               )}
-            </MirrorCard>
+            </section>
 
-            {/* Animated Circular Budget Ring + Connect AI Agent Trigger */}
+            {/* Active Session Meter */}
             {activeSession && (
-              <MirrorCard className="animate-pop p-6">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    <div className="relative flex h-24 w-24 items-center justify-center">
-                      <svg className="h-24 w-24 -rotate-90" viewBox="0 0 100 100">
-                        <circle
-                          cx="50"
-                          cy="50"
-                          r="44"
-                          fill="none"
-                          stroke="#e2e8f0"
-                          strokeWidth="8"
-                        />
-                        <circle
-                          cx="50"
-                          cy="50"
-                          r="44"
-                          fill="none"
-                          stroke="#2563eb"
-                          strokeWidth="8"
-                          strokeLinecap="round"
-                          strokeDasharray={ringCircumference}
-                          strokeDashoffset={ringOffset}
-                          className="transition-all duration-500"
-                        />
-                      </svg>
-                      <div className="absolute text-center">
-                        <div className="font-display text-sm font-bold text-slate-900">
-                          {remainingPct}%
-                        </div>
-                        <div className="text-[10px] text-slate-500">left</div>
-                      </div>
-                    </div>
+              <section className="animate-settle rounded-[var(--radius-lg)] border border-line bg-surface p-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-base font-semibold text-ink">
+                    Active cap for{" "}
+                    <span className="font-mono text-sm">
+                      {activeSession.endpointSlug}
+                    </span>
+                  </h2>
+                  <span className="font-mono text-xs tabular-nums text-ink-muted">
+                    {remainingPct}% remaining
+                  </span>
+                </div>
 
-                    <div>
-                      <div className="text-xs font-medium text-slate-500">
-                        Your Remaining Budget
-                      </div>
-                      <div className="font-display text-2xl font-bold text-slate-900">
-                        ${formatUsdc(remainingRaw)}
-                      </div>
-                      <div className="mt-0.5 text-xs text-slate-500">
-                        {activeSession.callsCount} paid{" "}
-                        {activeSession.callsCount === 1 ? "call" : "calls"} made
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    <button
-                      type="button"
-                      disabled={busy || activeSession.closed}
-                      onClick={handleRefund}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800 disabled:opacity-40"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      Refund Unused
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAgentModalOpen(true)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
-                    >
-                      <Bot className="h-3.5 w-3.5" />
-                      Connect AI Agent
-                    </button>
+                <div className="mt-4">
+                  <div
+                    role="progressbar"
+                    aria-label="Remaining session spending cap"
+                    aria-valuenow={remainingPct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    className="h-2.5 w-full overflow-hidden rounded-[var(--radius-sm)] bg-surface-subtle"
+                  >
+                    <div
+                      className="h-full bg-accent transition-[width] duration-200"
+                      style={{ width: `${remainingPct}%` }}
+                    />
                   </div>
                 </div>
-              </MirrorCard>
+
+                <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4">
+                  <div>
+                    <dt className="text-xs text-ink-muted">Remaining</dt>
+                    <dd className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-ink">
+                      ${formatUsdc(remainingRaw)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-ink-muted">Spent</dt>
+                    <dd className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-ink">
+                      ${formatUsdc(spentRaw)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-ink-muted">Paid calls</dt>
+                    <dd className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-ink">
+                      {activeSession.callsCount}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="mt-5 flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    disabled={busy || activeSession.closed}
+                    onClick={handleRefund}
+                    className="btn-secondary flex-1 text-xs"
+                  >
+                    <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
+                    Refund unused
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAgentModalOpen(true)}
+                    className="btn-secondary flex-1 text-xs"
+                  >
+                    <Bot className="h-4 w-4" strokeWidth={1.75} />
+                    Connect AI agent
+                  </button>
+                </div>
+              </section>
             )}
           </div>
 
-          {/* RIGHT COLUMN (7 cols): Live Call & Pay Stage + Personal Activity Feed */}
+          {/* RIGHT COLUMN (7 cols): Call & Pay Stage + Activity Ledger */}
           <div className="space-y-6 lg:col-span-7">
-            <MirrorCard tilt className="p-7" glowColor="rgba(37, 99, 235, 0.14)">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <section className="rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <h2 className="font-display text-2xl font-bold text-slate-900">
-                    Call &amp; Pay Live
+                  <h2 className="font-display text-2xl font-semibold text-ink">
+                    Call and settle
                   </h2>
-                  <p className="text-xs text-slate-500">
-                    Each successful call pays automatically and shows live data right below.
+                  <p className="mt-1 text-sm text-ink-muted">
+                    Successful 2xx calls deduct ${activeCallPrice} from your
+                    active cap. Failed requests cost $0.00.
                   </p>
                 </div>
 
                 {isFxDemo ? (
-                  <select
-                    value={pair}
-                    onChange={(e) => setPair(e.target.value)}
-                    className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500"
-                  >
-                    <option value="USDC-NGN">Nigeria (NGN)</option>
-                    <option value="USDC-KES">Kenya (KES)</option>
-                    <option value="USDC-GHS">Ghana (GHS)</option>
-                    <option value="USDC-ZAR">South Africa (ZAR)</option>
-                  </select>
+                  <div>
+                    <label
+                      htmlFor="fx-pair"
+                      className="sr-only"
+                    >
+                      Currency pair
+                    </label>
+                    <select
+                      id="fx-pair"
+                      value={pair}
+                      onChange={(e) => setPair(e.target.value)}
+                      className="min-h-[44px] rounded-[var(--radius-md)] border border-line-control bg-surface px-3.5 py-2 text-sm font-semibold text-ink focus:border-accent"
+                    >
+                      <option value="USDC-NGN">Nigeria (USDC-NGN)</option>
+                      <option value="USDC-KES">Kenya (USDC-KES)</option>
+                      <option value="USDC-GHS">Ghana (USDC-GHS)</option>
+                      <option value="USDC-ZAR">South Africa (USDC-ZAR)</option>
+                    </select>
+                  </div>
                 ) : isRpcEndpoint ? (
-                  <select
-                    value={customInput}
-                    onChange={(e) => setCustomInput(e.target.value)}
-                    className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500"
-                  >
-                    <option
-                      value='{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}'
+                  <div>
+                    <label htmlFor="rpc-method" className="sr-only">
+                      JSON-RPC action
+                    </label>
+                    <select
+                      id="rpc-method"
+                      value={customInput}
+                      onChange={(e) => setCustomInput(e.target.value)}
+                      className="min-h-[44px] rounded-[var(--radius-md)] border border-line-control bg-surface px-3.5 py-2 text-sm font-semibold text-ink focus:border-accent"
                     >
-                      Action: Get Latest Block
-                    </option>
-                    <option
-                      value='{"jsonrpc":"2.0","id":1,"method":"eth_gasPrice","params":[]}'
-                    >
-                      Action: Get Current Gas Price
-                    </option>
-                    <option
-                      value='{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}'
-                    >
-                      Action: Get Network Chain ID
-                    </option>
-                  </select>
+                      <option value='{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}'>
+                        Get latest block
+                      </option>
+                      <option value='{"jsonrpc":"2.0","id":1,"method":"eth_gasPrice","params":[]}'>
+                        Get gas price
+                      </option>
+                      <option value='{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}'>
+                        Get chain ID
+                      </option>
+                    </select>
+                  </div>
                 ) : (
-                  <div className="flex flex-col items-end">
+                  <div className="w-full sm:w-72">
+                    <label
+                      htmlFor="custom-input"
+                      className="block text-xs font-semibold text-ink-muted"
+                    >
+                      {selectedEndpoint?.method === "POST"
+                        ? "JSON request body"
+                        : "Query parameters"}
+                    </label>
                     <input
+                      id="custom-input"
+                      type="text"
                       value={customInput}
                       onChange={(e) => setCustomInput(e.target.value)}
                       placeholder={
                         selectedEndpoint?.method === "POST"
-                          ? 'Optional JSON body, e.g. {"city":"Lagos"}'
-                          : "Optional params, e.g. city=Lagos"
+                          ? '{"city":"Lagos"}'
+                          : "city=Lagos"
                       }
-                      className="w-72 rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
+                      className="mt-1 min-h-[44px] w-full rounded-[var(--radius-md)] border border-line-control bg-surface px-3.5 py-2 font-mono text-xs text-ink focus:border-accent"
                     />
-                    {selectedEndpoint?.sampleInput && (
-                      <span className="mt-1 text-[10px] text-blue-600">
-                        Pre-filled example from creator — edit freely
-                      </span>
-                    )}
                   </div>
                 )}
               </div>
 
-              {/* Animated Payment Flow Strip */}
-              <div className="relative mt-6 overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50/80 via-white to-cyan-50/80 px-5 py-4">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
-                  <span>Your Budget</span>
-                  <span className="text-blue-600">Recoil Instant Pay</span>
-                  <span>{selectedEndpoint?.name ?? "Live Data"}</span>
-                </div>
-                <div className="relative mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-blue-100">
-                  <div className="h-full w-1/3 animate-pulse rounded-full bg-gradient-to-r from-blue-600 to-cyan-400" />
-                </div>
-                {coinAnimating && (
-                  <div className="pointer-events-none absolute inset-x-8 top-1/2 -translate-y-1/2">
-                    <div className="animate-coin inline-flex items-center gap-1 rounded-full bg-blue-600 px-3 py-1 text-xs font-bold text-white shadow-lg shadow-blue-500/40">
-                      <Coins className="h-3.5 w-3.5" />
-                      Paid!
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Big Clear Call Buttons */}
+              {/* Action Buttons */}
               <div className="mt-6 flex flex-wrap gap-3">
                 <button
                   type="button"
                   disabled={busy || !activeSession}
                   onClick={() => callPaidLink(false)}
-                  className="btn-prism inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-semibold disabled:opacity-45"
+                  className="btn-primary text-sm"
                 >
-                  <Play className="h-4 w-4" />
-                  Call Link &amp; Pay $0.01
+                  <Play className="h-4 w-4" strokeWidth={1.75} />
+                  Call link (${activeCallPrice})
                 </button>
                 <button
                   type="button"
                   disabled={busy || !activeSession}
                   onClick={callAsAiAssistant}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-5 py-3.5 text-sm font-semibold text-blue-800 transition hover:bg-blue-100 disabled:opacity-45"
+                  className="btn-secondary text-sm"
                 >
-                  <Bot className="h-4 w-4" />
-                  Call as AI Assistant
+                  <Bot className="h-4 w-4" strokeWidth={1.75} />
+                  Call via MCP tool
                 </button>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => callPaidLink(true)}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                  className="btn-secondary text-sm"
                 >
-                  <Lock className="h-4 w-4" />
-                  Try Without Paying
+                  <Lock className="h-4 w-4" strokeWidth={1.75} />
+                  Call without payment
                 </button>
               </div>
 
-              {/* Friendly Visual Result Card */}
+              {/* Response Panel */}
               {lastResult && (
-                <div className="animate-pop mt-6 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                <div className="animate-settle mt-6 rounded-[var(--radius-md)] border border-line bg-surface-subtle p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       {lastResult.status >= 200 && lastResult.status < 300 ? (
-                        <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                        <CheckCircle2
+                          className="h-5 w-5 text-success"
+                          strokeWidth={1.75}
+                        />
                       ) : (
-                        <Lock className="h-5 w-5 text-amber-500" />
+                        <Lock
+                          className="h-5 w-5 text-notice"
+                          strokeWidth={1.75}
+                        />
                       )}
-                      <span className="font-display text-base font-bold text-slate-900">
+                      <h3 className="text-base font-semibold text-ink">
                         {lastResult.title}
-                      </span>
+                      </h3>
                     </div>
                     <div className="flex items-center gap-2">
                       <span
-                        className={`rounded-full px-3 py-1 text-xs font-bold ${
+                        className={`rounded-[var(--radius-sm)] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums ${
                           lastResult.status >= 200 && lastResult.status < 300
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-amber-50 text-amber-700"
+                            ? "bg-success-soft text-success"
+                            : "bg-notice-soft text-notice"
                         }`}
                       >
                         {lastResult.status >= 200 && lastResult.status < 300
                           ? `Paid $${lastResult.paid}`
                           : lastResult.status === 402
-                          ? "Payment Needed ($0.00)"
-                          : `Free on Error ($0.00)`}
+                          ? "HTTP 402 ($0.00)"
+                          : `HTTP ${lastResult.status} ($0.00)`}
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowRaw((v) => !v)}
-                        className="text-xs font-medium text-slate-400 hover:text-slate-700"
+                        className="btn-quiet min-h-[44px] px-3 text-xs"
                       >
-                        {showRaw ? "Hide details" : "Details"}
+                        {showRaw ? "Hide raw JSON" : "Inspect raw JSON"}
                       </button>
                     </div>
                   </div>
 
                   {lastResult.quote?.parallelP2pAsk ? (
                     <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                      <div className="rounded-xl bg-blue-50/70 p-3.5">
-                        <div className="text-[11px] font-medium text-slate-500">
-                          Currency Pair
+                      <div className="rounded-[var(--radius-sm)] border border-line bg-surface p-3.5">
+                        <div className="text-xs text-ink-muted">
+                          Currency pair
                         </div>
-                        <div className="mt-1 font-display text-lg font-bold text-blue-900">
+                        <div className="mt-1 font-mono text-base font-semibold text-ink">
                           {lastResult.quote.pair}
                         </div>
                       </div>
-                      <div className="rounded-xl bg-emerald-50/70 p-3.5">
-                        <div className="text-[11px] font-medium text-slate-500">
-                          Live Market Rate
+                      <div className="rounded-[var(--radius-sm)] border border-line bg-surface p-3.5">
+                        <div className="text-xs text-ink-muted">
+                          Live market rate
                         </div>
-                        <div className="mt-1 font-display text-lg font-bold text-emerald-800">
+                        <div className="mt-1 font-mono text-base font-semibold tabular-nums text-success">
                           {lastResult.quote.parallelP2pAsk.toLocaleString()}
                         </div>
                       </div>
-                      <div className="rounded-xl bg-slate-50 p-3.5">
-                        <div className="text-[11px] font-medium text-slate-500">
-                          Official Reference
+                      <div className="rounded-[var(--radius-sm)] border border-line bg-surface p-3.5">
+                        <div className="text-xs text-ink-muted">
+                          Official reference
                         </div>
-                        <div className="mt-1 font-display text-lg font-bold text-slate-800">
+                        <div className="mt-1 font-mono text-base font-semibold tabular-nums text-ink">
                           {lastResult.quote.officialMidRate?.toLocaleString()}
                         </div>
                       </div>
@@ -781,13 +810,16 @@ export default function TryAndPayPage() {
                     lastResult.raw &&
                     typeof lastResult.raw === "object" &&
                     !Array.isArray(lastResult.raw) ? (
-                    <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+                    <div className="mt-4 grid gap-3 sm:grid-cols-3">
                       {Object.entries(lastResult.raw as Record<string, unknown>)
                         .slice(0, 6)
                         .map(([k, v]) => (
-                          <div key={k} className="rounded-xl bg-slate-50 p-3">
-                            <div className="text-[11px] font-medium text-slate-500">{k}</div>
-                            <div className="mt-0.5 truncate font-mono text-xs font-bold text-slate-900">
+                          <div
+                            key={k}
+                            className="rounded-[var(--radius-sm)] border border-line bg-surface p-3"
+                          >
+                            <div className="text-xs text-ink-muted">{k}</div>
+                            <div className="mt-1 truncate font-mono text-xs font-semibold text-ink">
                               {typeof v === "object" && v !== null
                                 ? JSON.stringify(v)
                                 : String(v)}
@@ -796,130 +828,171 @@ export default function TryAndPayPage() {
                         ))}
                     </div>
                   ) : lastResult.status >= 200 && lastResult.status < 300 ? (
-                    <p className="mt-3 text-sm font-medium text-emerald-700">
-                      Success! Data delivered. Click &ldquo;Details&rdquo; to inspect the full payload.
+                    <p className="mt-3 text-sm font-semibold text-success">
+                      Response delivered. Select Inspect raw JSON to view the
+                      full payload.
                     </p>
                   ) : (
-                    <p className="mt-3 text-sm text-slate-600">
+                    <p className="mt-3 text-sm text-ink-muted">
                       {lastResult.status === 402
-                        ? "This link requires payment first. Start a budget on the left and press 'Call Link & Pay $0.01'."
-                        : "The request did not succeed, so you were charged $0.00."}
+                        ? "Payment required. Open a spending cap on the left and select Call link."
+                        : "Request did not succeed, so your balance was charged $0.00."}
                     </p>
                   )}
 
                   {showRaw && (
-                    <pre className="mt-4 max-h-44 overflow-auto rounded-xl bg-slate-900 p-3.5 font-mono text-[11px] text-sky-200">
+                    <pre className="mt-4 max-h-56 overflow-auto rounded-[var(--radius-md)] border border-code-line bg-code-bg p-4 font-mono text-xs leading-relaxed text-code-text">
                       {JSON.stringify(lastResult.raw, null, 2)}
                     </pre>
                   )}
                 </div>
               )}
-            </MirrorCard>
+            </section>
 
-            {/* Personal / Demo Activity Feed */}
-            <MirrorCard className="p-6">
-              <h3 className="font-display text-base font-bold text-slate-900">
+            {/* Signed Activity Ledger */}
+            <section className="rounded-[var(--radius-lg)] border border-line bg-surface p-6">
+              <h2 className="text-base font-semibold text-ink">
                 {walletAddress
-                  ? `Your Recent Activity (${receipts.length})`
-                  : `Recent Activity (${receipts.length})`}
-              </h3>
-              <div className="mt-4 space-y-2.5">
-                {receipts.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-slate-200 py-8 text-center text-sm text-slate-400">
-                    No calls yet — start a budget on the left and press{" "}
-                    <strong className="text-slate-600">Call Link &amp; Pay $0.01</strong>.
-                  </div>
-                ) : (
-                  receipts.slice(0, 8).map((r) => (
-                    <div
-                      key={r.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-white/90 px-4 py-3 text-xs"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={`h-2.5 w-2.5 rounded-full ${
-                            r.billable ? "bg-emerald-500" : "bg-amber-400"
-                          }`}
-                        />
-                        <span className="font-semibold text-slate-900">
-                          {r.endpointSlug}
-                        </span>
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
-                          {r.source === "mcp_tool" ? "AI Assistant" : "Direct Call"}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 font-semibold">
-                        {r.settlementTxHash && (
-                          <a
-                            href={getExplorerTxUrl(r.settlementTxHash)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="rounded bg-blue-50 px-2 py-0.5 font-mono text-[10px] text-blue-700 hover:underline"
-                          >
-                            On-Chain Tx ↗
-                          </a>
-                        )}
-                        {r.billable ? (
-                          <span className="text-emerald-700">
-                            Paid ${formatUsdc(r.costUsdc)}
-                          </span>
-                        ) : (
-                          <span className="text-amber-700">Failed · Free ($0.00)</span>
-                        )}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </MirrorCard>
+                  ? `Recent receipts (${receipts.length})`
+                  : `Demo receipts (${receipts.length})`}
+              </h2>
+
+              {receipts.length === 0 ? (
+                <div className="mt-4 rounded-[var(--radius-md)] border border-dashed border-line p-8 text-center text-sm text-ink-muted">
+                  No calls recorded yet. Open a spending cap on the left and
+                  call the link above.
+                </div>
+              ) : (
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-line text-xs text-ink-muted">
+                        <th className="py-2.5 pr-4 font-semibold">Endpoint</th>
+                        <th className="py-2.5 pr-4 font-semibold">Channel</th>
+                        <th className="py-2.5 pr-4 font-semibold">Status</th>
+                        <th className="py-2.5 text-right font-semibold">
+                          Charge
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {receipts.slice(0, 8).map((r) => (
+                        <tr key={r.id}>
+                          <td className="py-3 pr-4 font-mono text-xs font-semibold text-ink">
+                            {r.endpointSlug}
+                          </td>
+                          <td className="py-3 pr-4 text-xs text-ink-muted">
+                            {r.source === "mcp_tool" ? "MCP tool" : "HTTP proxy"}
+                          </td>
+                          <td className="py-3 pr-4 text-xs">
+                            <span
+                              className={`inline-block rounded-[var(--radius-sm)] px-2 py-0.5 font-semibold ${
+                                r.billable
+                                  ? "bg-success-soft text-success"
+                                  : "bg-notice-soft text-notice"
+                              }`}
+                            >
+                              {r.billable ? `HTTP ${r.status}` : "Failed"}
+                            </span>
+                            {r.settlementTxHash && (
+                              <a
+                                href={getExplorerTxUrl(r.settlementTxHash)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="ml-2 inline-flex items-center gap-1 font-mono text-xs text-ink-muted underline underline-offset-4 hover:text-ink"
+                              >
+                                Tx
+                                <ExternalLink
+                                  className="h-3 w-3"
+                                  strokeWidth={1.75}
+                                />
+                              </a>
+                            )}
+                          </td>
+                          <td className="py-3 text-right font-mono text-xs font-semibold tabular-nums text-ink">
+                            {r.billable
+                              ? `$${formatUsdc(r.costUsdc)}`
+                              : "$0.00"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
           </div>
         </div>
       </main>
 
-      {/* Clean Hidden Modal for Connecting Claude / Cursor / Autonomous AI Agents */}
+      {/* Connect AI Agent Modal */}
       {agentModalOpen && activeSession && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-          <div className="animate-pop w-full max-w-lg rounded-3xl border border-white bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mcp-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
+        >
+          <div className="animate-settle w-full max-w-lg rounded-[var(--radius-lg)] border border-line bg-surface p-6 shadow-lg">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Bot className="h-5 w-5 text-blue-600" />
-                <h3 className="font-display text-lg font-bold text-slate-900">
-                  Connect to Your AI Assistant
+                <Bot className="h-5 w-5 text-ink" strokeWidth={1.75} />
+                <h3
+                  id="mcp-modal-title"
+                  className="font-display text-lg font-semibold text-ink"
+                >
+                  Connect AI assistant (MCP)
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setAgentModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Close modal"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--radius-sm)] text-ink-muted hover:bg-surface-subtle hover:text-ink"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Copy this into Claude Desktop or Cursor so your AI can call{" "}
-              <strong className="text-slate-900">{activeSession.endpointSlug}</strong>{" "}
-              automatically using your spending limit—or point any autonomous agent to{" "}
-              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              Add this entry to Claude Desktop or Cursor so your assistant calls{" "}
+              <strong className="font-semibold text-ink">
+                {activeSession.endpointSlug}
+              </strong>{" "}
+              inside your active cap, or point any MCP client to{" "}
+              <code className="rounded-[var(--radius-sm)] bg-surface-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
                 {GATEWAY_URL}/.well-known/mcp.json
               </code>
               .
             </p>
-            <pre className="mt-4 max-h-48 overflow-auto rounded-2xl bg-slate-950 p-4 font-mono text-[11px] text-sky-200">
+            <pre className="mt-4 max-h-52 overflow-auto rounded-[var(--radius-md)] border border-code-line bg-code-bg p-4 font-mono text-xs leading-relaxed text-code-text">
               {agentConfigJson}
             </pre>
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAgentModalOpen(false)}
+                className="btn-secondary text-xs"
+              >
+                Close
+              </button>
               <button
                 type="button"
                 onClick={copyAgentConfig}
-                className="btn-prism inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold"
+                className="btn-primary text-xs"
               >
-                {copiedAgent ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copiedAgent ? "Copied!" : "Copy Agent Config"}
+                {copiedAgent ? (
+                  <Check className="h-4 w-4" strokeWidth={1.75} />
+                ) : (
+                  <Copy className="h-4 w-4" strokeWidth={1.75} />
+                )}
+                {copiedAgent ? "Copied" : "Copy MCP config"}
               </button>
             </div>
           </div>
         </div>
       )}
+
+      <SiteFooter />
     </div>
   );
 }

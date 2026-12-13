@@ -1,25 +1,49 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Atkinson_Hyperlegible_Next, IBM_Plex_Mono } from "next/font/google";
 import { WalletProvider } from "@/components/WalletProvider";
 import "./globals.css";
 
+const atkinson = Atkinson_Hyperlegible_Next({
+  subsets: ["latin"],
+  weight: ["400", "600"],
+  display: "swap",
+  preload: true,
+  variable: "--font-sans-family",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "600"],
+  display: "swap",
+  preload: false,
+  variable: "--font-mono-family",
+});
+
+export const viewport: Viewport = {
+  themeColor: "#F4F7FA",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://recoil-pay.vercel.app"),
-  title: "Recoil — Turn Any Link Into Instant Pay-Per-Use Income",
+  title: {
+    default: "Recoil — Pay-per-call USDC gateway for APIs and AI agents",
+    template: "%s — Recoil",
+  },
   description:
-    "Paste your link, set a price per use, and get paid automatically in digital dollars every time someone or an AI assistant uses it.",
+    "Paste an API link, lock it against unpaid requests, and settle USDC on every 2xx response for people and AI assistants.",
   openGraph: {
-    title: "Recoil — Pay-Per-Call Digital Dollar Gateway for APIs & AI Agents",
+    title: "Recoil — Pay-per-call USDC gateway for APIs and AI agents",
     description:
-      "Lock your API key once and get paid automatically in USDC for every successful call — no monthly subscriptions, no leaked keys.",
+      "Lock your API key once and settle USDC per successful 2xx call on Arc Testnet with bounded spending limits.",
     url: "https://recoil-pay.vercel.app",
     siteName: "Recoil",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Recoil — Turn Any Link Into Instant Pay-Per-Use Income",
+    title: "Recoil — Pay-per-call USDC gateway for APIs and AI agents",
     description:
-      "Pay-per-call USDC monetization and MCP tool gateway for APIs and AI agents.",
+      "Pay-per-call USDC monetization and MCP tool proxy for authenticated APIs.",
   },
 };
 
@@ -29,20 +53,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="scroll-smooth">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="min-h-screen bg-[#F6F9FF] font-sans text-slate-900 antialiased selection:bg-blue-500/20 selection:text-blue-950">
+    <html
+      lang="en"
+      className={`${atkinson.variable} ${ibmPlexMono.variable}`}
+    >
+      <body className="min-h-screen bg-bg font-sans text-base text-ink antialiased">
         <WalletProvider>{children}</WalletProvider>
       </body>
     </html>

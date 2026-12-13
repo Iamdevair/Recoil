@@ -4,21 +4,20 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   ArrowRight,
-  BookOpen,
   Bot,
   Check,
   CheckCircle2,
   Code2,
   Copy,
+  ExternalLink,
   KeyRound,
   Layers,
   Lock,
   ShieldCheck,
-  Sparkles,
   Terminal,
   Unlock,
 } from "lucide-react";
-import { MirrorCard } from "@/components/MirrorCard";
+import { SiteFooter } from "@/components/SiteFooter";
 import { TopNav } from "@/components/TopNav";
 import { GATEWAY_URL, VAULT_ADDRESS, getExplorerAddressUrl } from "@/lib/arc";
 
@@ -145,35 +144,30 @@ function CodeWindow({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-800/80 bg-[#0B1120] shadow-xl shadow-slate-900/15">
-      <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
-        <div className="flex items-center gap-2.5">
-          <div className="flex gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-          </div>
-          <span className="font-mono text-xs text-slate-300">{filename}</span>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-sky-300">
+    <div className="overflow-hidden rounded-[var(--radius-md)] border border-code-line bg-code-bg">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-code-line bg-code-surface px-4 py-2.5">
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-xs font-semibold text-code-text">
+            {filename}
+          </span>
+          <span className="rounded-[var(--radius-sm)] border border-code-line bg-code-bg px-2 py-0.5 font-mono text-xs text-code-muted">
             {lang}
           </span>
-          <button
-            type="button"
-            onClick={copyCode}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/15"
-          >
-            {copied ? (
-              <Check className="h-3 w-3 text-emerald-400" />
-            ) : (
-              <Copy className="h-3 w-3" />
-            )}
-            {copied ? "Copied" : "Copy"}
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={copyCode}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-code-line bg-code-bg px-3 text-xs font-semibold text-code-text transition-colors duration-150 hover:border-code-accent"
+        >
+          {copied ? (
+            <Check className="h-3.5 w-3.5 text-code-success" strokeWidth={1.75} />
+          ) : (
+            <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+          )}
+          {copied ? "Copied" : "Copy code"}
+        </button>
       </div>
-      <pre className="overflow-x-auto p-5 font-mono text-xs leading-relaxed text-sky-100/95">
+      <pre className="overflow-x-auto p-5 font-mono text-xs leading-relaxed text-code-text">
         <code>{code}</code>
       </pre>
     </div>
@@ -181,12 +175,12 @@ function CodeWindow({
 }
 
 const TOC = [
-  { id: "paths", label: "Choose Your Path" },
-  { id: "zero-code", label: "Path 1 · Zero-Code Wrap" },
-  { id: "four-lines", label: "Path 2 · The 4-Line Gate" },
-  { id: "direct-mode", label: "Path 3 · Direct Mode (0ms)" },
-  { id: "calling-mcp", label: "Calling & MCP Agents" },
-  { id: "discontinue", label: "Going Back to Free" },
+  { id: "paths", label: "Choose your path" },
+  { id: "zero-code", label: "Zero-code wrap" },
+  { id: "four-lines", label: "The 4-line route gate" },
+  { id: "direct-mode", label: "Direct mode (0ms)" },
+  { id: "calling-mcp", label: "Calling and MCP agents" },
+  { id: "discontinue", label: "Returning to free access" },
 ];
 
 export default function DocsPage() {
@@ -194,403 +188,413 @@ export default function DocsPage() {
   const activeSnippet = SNIPPETS[framework];
 
   return (
-    <div className="arc-daylight-bg relative min-h-screen overflow-hidden text-slate-900">
-      <div
-        aria-hidden="true"
-        className="animate-orb pointer-events-none fixed -left-24 top-16 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="animate-orb-reverse pointer-events-none fixed -right-24 bottom-12 h-96 w-96 rounded-full bg-indigo-300/25 blur-3xl"
-      />
-      <div aria-hidden="true" className="arc-light-grid pointer-events-none fixed inset-0 z-0" />
-
+    <div className="flex min-h-screen flex-col bg-bg text-ink">
       <TopNav />
 
-      <main className="relative z-10 mx-auto w-full max-w-[1440px] px-5 py-10 sm:px-8">
-        {/* Hero Header */}
-        <div className="animate-pop mb-10 flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/85 px-3.5 py-1 text-xs font-semibold text-blue-700 shadow-2xs">
-              <BookOpen className="h-3.5 w-3.5" />
-              Developer Integration Guide
-            </div>
-            <h1 className="prism-text mt-4 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-              Monetize any API in 2 minutes.
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-10 sm:px-8 sm:py-14">
+        {/* Header */}
+        <div className="animate-settle mb-10 flex flex-wrap items-end justify-between gap-6">
+          <div className="max-w-[65ch]">
+            <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-[-0.025em] text-ink sm:text-5xl">
+              Developer integration guide
             </h1>
-            <p className="mt-3 text-base leading-relaxed text-slate-600">
-              Everything you need to lock your backend, verify your link, accept instant
-              USDC micro-payments on Arc, and connect AI agents over MCP.
+            <p className="mt-4 text-lg leading-relaxed text-ink-muted">
+              Lock your API origin, accept USDC per 2xx call on Arc Testnet, and
+              expose every endpoint as an HTTP x402 route and MCP tool.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <Link
-              href="/create"
-              className="btn-prism inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold"
-            >
-              Create a Paid Link
-              <ArrowRight className="h-4 w-4" />
+            <Link href="/create" className="btn-primary text-sm">
+              Create a paid link
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
             </Link>
             <a
               href={getExplorerAddressUrl(VAULT_ADDRESS)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 font-mono text-xs font-semibold text-slate-700 transition hover:border-blue-300"
+              className="btn-secondary font-mono text-xs"
             >
-              RecoilVault ↗
+              RecoilVault contract
+              <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
             </a>
           </div>
         </div>
 
-        {/* Full-Width 12-Col Documentation Layout */}
+        {/* 12-Col Layout */}
         <div className="grid items-start gap-8 lg:grid-cols-12">
-          {/* Sticky Sidebar TOC (3 cols) */}
+          {/* Sticky Sidebar TOC */}
           <aside className="hidden lg:sticky lg:top-24 lg:col-span-3 lg:block">
-            <MirrorCard className="p-5">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                On This Page
-              </div>
-              <nav className="mt-3 space-y-1">
+            <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+              <h2 className="text-sm font-semibold text-ink">Contents</h2>
+              <nav aria-label="On this page" className="mt-3 space-y-1">
                 {TOC.map((item) => (
                   <a
                     key={item.id}
                     href={`#${item.id}`}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-700"
+                    className="flex min-h-[44px] items-center rounded-[var(--radius-sm)] px-3 text-sm text-ink-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink"
                   >
                     {item.label}
                   </a>
                 ))}
               </nav>
 
-              <div className="mt-5 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-xs">
-                <div className="font-semibold text-blue-950">Need a live sandbox?</div>
-                <p className="mt-1 text-blue-800/80">
-                  Test a locked API, `$0.01` call, and instant refund right now.
+              <div className="mt-5 rounded-[var(--radius-md)] border border-line bg-surface-subtle p-4 text-sm">
+                <div className="font-semibold text-ink">Live sandbox</div>
+                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                  Test a locked API, $0.01 settlement, and instant refund
+                  against the local gateway.
                 </p>
                 <Link
                   href="/try"
-                  className="mt-2.5 inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+                  className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
                 >
-                  Open Try &amp; Pay <ArrowRight className="h-3 w-3" />
+                  Open try and pay
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </Link>
               </div>
-            </MirrorCard>
+            </div>
           </aside>
 
-          {/* Main Content (9 cols) */}
+          {/* Main Documentation Content */}
           <div className="space-y-8 lg:col-span-9">
-            {/* Section 1: Choose Your Path */}
+            {/* Section 1: Path Selector */}
             <section id="paths" className="scroll-mt-24">
               <div className="grid gap-4 md:grid-cols-3">
-                <a href="#zero-code" className="group block">
-                  <MirrorCard tilt className="h-full p-6">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
-                      <KeyRound className="h-5 w-5" />
-                    </div>
-                    <div className="mt-4 flex items-center justify-between">
-                      <h2 className="font-display text-lg font-bold text-slate-900">
-                        Path 1 · Zero-Code
-                      </h2>
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                <a
+                  href="#zero-code"
+                  className="flex h-full flex-col justify-between rounded-[var(--radius-lg)] border border-line bg-surface p-6 transition-colors duration-150 hover:border-line-control hover:bg-surface-subtle"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <KeyRound
+                        className="h-5 w-5 text-ink"
+                        strokeWidth={1.75}
+                      />
+                      <span className="rounded-[var(--radius-sm)] bg-success-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-success">
                         0 lines
                       </span>
                     </div>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                      Wrap an API that already uses a header key or URL key (like Alchemy
-                      RPC) without touching your server.
+                    <h2 className="mt-4 font-display text-lg font-semibold text-ink">
+                      Zero-code wrap
+                    </h2>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                      Wrap an API that already uses a header key or URL key
+                      without editing your server.
                     </p>
-                  </MirrorCard>
+                  </div>
                 </a>
 
-                <a href="#four-lines" className="group block">
-                  <MirrorCard tilt className="h-full p-6">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cyan-100 text-cyan-700">
-                      <Code2 className="h-5 w-5" />
-                    </div>
-                    <div className="mt-4 flex items-center justify-between">
-                      <h2 className="font-display text-lg font-bold text-slate-900">
-                        Path 2 · 4-Line Gate
-                      </h2>
-                      <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
-                        2 mins
+                <a
+                  href="#four-lines"
+                  className="flex h-full flex-col justify-between rounded-[var(--radius-lg)] border border-line bg-surface p-6 transition-colors duration-150 hover:border-line-control hover:bg-surface-subtle"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <Code2 className="h-5 w-5 text-ink" strokeWidth={1.75} />
+                      <span className="rounded-[var(--radius-sm)] bg-accent-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-accent-hover">
+                        4 lines
                       </span>
                     </div>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                      Drop 4 lines at the top of any public route so only paid Recoil
-                      requests can enter.
+                    <h2 className="mt-4 font-display text-lg font-semibold text-ink">
+                      The 4-line gate
+                    </h2>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                      Add four lines at the top of any public route so only
+                      verified Recoil proxy calls enter.
                     </p>
-                  </MirrorCard>
+                  </div>
                 </a>
 
-                <a href="#direct-mode" className="group block">
-                  <MirrorCard tilt className="h-full p-6">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
-                      <Layers className="h-5 w-5" />
-                    </div>
-                    <div className="mt-4 flex items-center justify-between">
-                      <h2 className="font-display text-lg font-bold text-slate-900">
-                        Path 3 · Direct Mode
-                      </h2>
-                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700">
+                <a
+                  href="#direct-mode"
+                  className="flex h-full flex-col justify-between rounded-[var(--radius-lg)] border border-line bg-surface p-6 transition-colors duration-150 hover:border-line-control hover:bg-surface-subtle"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <Layers className="h-5 w-5 text-ink" strokeWidth={1.75} />
+                      <span className="rounded-[var(--radius-sm)] bg-surface-subtle px-2.5 py-0.5 font-mono text-xs font-semibold text-ink">
                         0ms hop
                       </span>
                     </div>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                      Verify scoped Recoil JWTs locally inside your backend with zero
-                      proxy latency.
+                    <h2 className="mt-4 font-display text-lg font-semibold text-ink">
+                      Direct mode
+                    </h2>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                      Verify scoped Recoil JWTs offline inside your backend with
+                      zero proxy latency.
                     </p>
-                  </MirrorCard>
+                  </div>
                 </a>
               </div>
             </section>
 
-            {/* Section 2: Path 1 — Zero-Code Wrap */}
-            <section id="zero-code" className="scroll-mt-24">
-              <MirrorCard className="p-7 sm:p-8">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
-                    <KeyRound className="h-4 w-4" />
-                  </div>
-                  <h2 className="font-display text-2xl font-bold text-slate-900">
-                    Path 1: Zero-Code Wrap (60 Seconds)
-                  </h2>
-                </div>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  Already have an API authenticated by a header (like{" "}
-                  <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">
-                    x-api-key
-                  </code>
-                  ) or a private URL key (like an Alchemy RPC endpoint)? You don’t need to
-                  write a single line of code.
-                </p>
+            {/* Section 2: Zero-Code Wrap */}
+            <section
+              id="zero-code"
+              className="scroll-mt-24 rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8"
+            >
+              <div className="flex items-center gap-2.5">
+                <KeyRound className="h-5 w-5 text-ink" strokeWidth={1.75} />
+                <h2 className="font-display text-2xl font-semibold text-ink">
+                  Zero-code wrap (existing API keys)
+                </h2>
+              </div>
+              <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-ink-muted">
+                If your endpoint already requires a header such as{" "}
+                <code className="rounded-[var(--radius-sm)] bg-surface-subtle px-1.5 py-0.5 font-mono text-sm text-ink">
+                  x-api-key
+                </code>{" "}
+                or embeds a key in the URL (such as an Alchemy RPC URL), publish
+                it without writing code.
+              </p>
 
-                <ol className="mt-5 grid gap-3 sm:grid-cols-3">
-                  <li className="rounded-2xl border border-slate-200/80 bg-white/90 p-4">
-                    <div className="font-mono text-xs font-bold text-blue-600">Step 1</div>
-                    <div className="mt-1 text-sm font-bold text-slate-900">
-                      Paste your URL on /create
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Check <strong>“My API already uses an API key”</strong> and pick{" "}
-                      <em>Key in Header</em> or <em>Key in URL</em>.
-                    </p>
-                  </li>
-                  <li className="rounded-2xl border border-slate-200/80 bg-white/90 p-4">
-                    <div className="font-mono text-xs font-bold text-blue-600">Step 2</div>
-                    <div className="mt-1 text-sm font-bold text-slate-900">
-                      Click Auto-Detect Input
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Recoil probes your API, detects its method &amp; sample payload,
-                      and pre-fills it for buyers.
-                    </p>
-                  </li>
-                  <li className="rounded-2xl border border-slate-200/80 bg-white/90 p-4">
-                    <div className="font-mono text-xs font-bold text-blue-600">Step 3</div>
-                    <div className="mt-1 text-sm font-bold text-slate-900">
-                      Share your paid link
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Your private key stays hidden on Recoil while callers pay per
-                      successful 2xx call.
-                    </p>
-                  </li>
-                </ol>
-              </MirrorCard>
+              <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+                <li className="rounded-[var(--radius-md)] border border-line bg-surface-subtle p-4">
+                  <div className="font-mono text-xs font-semibold text-ink-muted">
+                    1. Configure origin
+                  </div>
+                  <div className="mt-1.5 text-sm font-semibold text-ink">
+                    Paste your URL on /create
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                    Enable “My API already uses an API key” and choose header or
+                    URL placement.
+                  </p>
+                </li>
+                <li className="rounded-[var(--radius-md)] border border-line bg-surface-subtle p-4">
+                  <div className="font-mono text-xs font-semibold text-ink-muted">
+                    2. Inspect schema
+                  </div>
+                  <div className="mt-1.5 text-sm font-semibold text-ink">
+                    Run auto-detect input
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                    Recoil detects HTTP method and sample payloads so buyers can
+                    test immediately.
+                  </p>
+                </li>
+                <li className="rounded-[var(--radius-md)] border border-line bg-surface-subtle p-4">
+                  <div className="font-mono text-xs font-semibold text-ink-muted">
+                    3. Share proxy URL
+                  </div>
+                  <div className="mt-1.5 text-sm font-semibold text-ink">
+                    Publish your paid link
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                    Your private origin secret remains on the gateway while
+                    callers pay per 2xx response.
+                  </p>
+                </li>
+              </ol>
             </section>
 
-            {/* Section 3: Path 2 — The 4-Line Gate */}
-            <section id="four-lines" className="scroll-mt-24">
-              <MirrorCard className="p-7 sm:p-8">
-                <div className="flex flex-wrap items-center justify-between gap-4">
+            {/* Section 3: 4-Line Route Gate */}
+            <section
+              id="four-lines"
+              className="scroll-mt-24 rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-100 text-cyan-700">
-                      <Lock className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <h2 className="font-display text-2xl font-bold text-slate-900">
-                        Path 2: The 4-Line Gate
-                      </h2>
-                      <p className="text-xs text-slate-500">
-                        Place at the <strong>very top</strong> of your route handler —
-                        before database queries or business logic.
-                      </p>
-                    </div>
+                    <Lock className="h-5 w-5 text-ink" strokeWidth={1.75} />
+                    <h2 className="font-display text-2xl font-semibold text-ink">
+                      The 4-line route gate
+                    </h2>
                   </div>
-
-                  {/* Interactive Framework Tabs */}
-                  <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100/80 p-1">
-                    {(Object.keys(SNIPPETS) as FrameworkTab[]).map((key) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setFramework(key)}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                          framework === key
-                            ? "bg-white text-blue-700 shadow-2xs"
-                            : "text-slate-600 hover:text-slate-900"
-                        }`}
-                      >
-                        {SNIPPETS[key].label}
-                      </button>
-                    ))}
-                  </div>
+                  <p className="mt-2 max-w-[60ch] text-sm text-ink-muted">
+                    Place this guard at the top of your handler before database
+                    queries or upstream logic execute.
+                  </p>
                 </div>
 
-                {/* Visual Request Pipeline Callout */}
-                <div className="mt-5 grid gap-2.5 rounded-2xl border border-blue-100 bg-blue-50/60 p-4 text-xs sm:grid-cols-3">
-                  <div className="flex items-center gap-2 text-slate-700">
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-blue-600" />
-                    <span>
-                      <strong>1. Gate check runs first</strong> (rejects direct calls with
-                      401)
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 text-slate-700">
-                    <Sparkles className="h-4 w-4 shrink-0 text-cyan-600" />
-                    <span>
-                      <strong>2. Paid Recoil request enters</strong> with your secret
-                      header
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 text-slate-700">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>
-                      <strong>3. HTTP 2xx settles USDC</strong> (5xx errors cost $0.00)
-                    </span>
-                  </div>
+                {/* Framework Switcher */}
+                <div
+                  role="tablist"
+                  aria-label="Backend framework"
+                  className="inline-flex flex-wrap rounded-[var(--radius-md)] border border-line-control bg-surface-subtle p-1"
+                >
+                  {(Object.keys(SNIPPETS) as FrameworkTab[]).map((key) => (
+                    <button
+                      key={key}
+                      role="tab"
+                      type="button"
+                      aria-selected={framework === key}
+                      onClick={() => setFramework(key)}
+                      className={`min-h-[40px] rounded-[var(--radius-sm)] px-3.5 text-xs font-semibold transition-colors duration-150 ${
+                        framework === key
+                          ? "bg-surface text-ink"
+                          : "text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      {SNIPPETS[key].label}
+                    </button>
+                  ))}
                 </div>
+              </div>
 
-                <div className="mt-5">
-                  <CodeWindow
-                    filename={activeSnippet.filename}
-                    lang={activeSnippet.lang}
-                    code={activeSnippet.code}
+              <div className="mt-5 grid gap-3 rounded-[var(--radius-md)] border border-line bg-surface-subtle p-4 text-xs sm:grid-cols-3">
+                <div className="flex items-start gap-2 text-ink">
+                  <ShieldCheck
+                    className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted"
+                    strokeWidth={1.75}
                   />
+                  <span>
+                    Direct calls without the secret header return HTTP 401.
+                  </span>
                 </div>
+                <div className="flex items-start gap-2 text-ink">
+                  <KeyRound
+                    className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted"
+                    strokeWidth={1.75}
+                  />
+                  <span>
+                    Paid gateway calls attach your secret header upstream.
+                  </span>
+                </div>
+                <div className="flex items-start gap-2 text-ink">
+                  <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-success"
+                    strokeWidth={1.75}
+                  />
+                  <span>
+                    HTTP 2xx bills the caller; 4xx and 5xx cost $0.00.
+                  </span>
+                </div>
+              </div>
 
-                <div className="mt-4 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 text-xs text-slate-600">
-                  <strong>Next step:</strong> Set{" "}
-                  <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-900">
-                    RECOIL_SECRET=your_secret
-                  </code>{" "}
-                  in your environment variables (Vercel / Render / Railway), redeploy,
-                  then paste your URL into{" "}
-                  <Link href="/create" className="font-semibold text-blue-600 underline">
-                    /create
-                  </Link>
-                  .
-                </div>
-              </MirrorCard>
+              <div className="mt-5">
+                <CodeWindow
+                  filename={activeSnippet.filename}
+                  lang={activeSnippet.lang}
+                  code={activeSnippet.code}
+                />
+              </div>
+
+              <p className="mt-4 rounded-[var(--radius-md)] border border-line bg-surface-subtle px-4 py-3 text-sm text-ink-muted">
+                Set{" "}
+                <code className="rounded-[var(--radius-sm)] bg-surface px-1.5 py-0.5 font-mono text-xs text-ink">
+                  RECOIL_SECRET=your_secret
+                </code>{" "}
+                in your environment variables, redeploy, and register the URL on{" "}
+                <Link
+                  href="/create"
+                  className="font-semibold text-accent underline underline-offset-4"
+                >
+                  /create
+                </Link>
+                .
+              </p>
             </section>
 
-            {/* Section 4: Path 3 — Direct Mode (0ms) */}
-            <section id="direct-mode" className="scroll-mt-24">
-              <MirrorCard className="p-7 sm:p-8">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
-                    <Layers className="h-4 w-4" />
+            {/* Section 4: Direct Mode */}
+            <section
+              id="direct-mode"
+              className="scroll-mt-24 rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8"
+            >
+              <div className="flex items-center gap-2.5">
+                <Layers className="h-5 w-5 text-ink" strokeWidth={1.75} />
+                <h2 className="font-display text-2xl font-semibold text-ink">
+                  Direct mode (0ms offline verification)
+                </h2>
+              </div>
+              <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-ink-muted">
+                High-throughput services can verify scoped Recoil session JWTs
+                directly inside their own middleware with zero proxy hop.
+              </p>
+              <div className="mt-5">
+                <CodeWindow
+                  filename="middleware/recoil-direct.ts"
+                  lang="TypeScript"
+                  code={DIRECT_SNIPPET}
+                />
+              </div>
+            </section>
+
+            {/* Section 5: Calling & MCP */}
+            <section
+              id="calling-mcp"
+              className="scroll-mt-24 rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8"
+            >
+              <div className="flex items-center gap-2.5">
+                <Bot className="h-5 w-5 text-ink" strokeWidth={1.75} />
+                <h2 className="font-display text-2xl font-semibold text-ink">
+                  Calling paid links and connecting MCP clients
+                </h2>
+              </div>
+              <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-ink-muted">
+                Published endpoints accept standard HTTP requests with an x402
+                session sub-key and Streamable HTTP JSON-RPC 2.0 calls over MCP.
+              </p>
+
+              <div className="mt-5 grid gap-5 lg:grid-cols-2">
+                <div>
+                  <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink">
+                    <Terminal
+                      className="h-4 w-4 text-ink-muted"
+                      strokeWidth={1.75}
+                    />
+                    HTTP request
                   </div>
-                  <div>
-                    <h2 className="font-display text-2xl font-bold text-slate-900">
-                      Path 3: Direct Mode (0ms Zero-Hop Verification)
+                  <CodeWindow
+                    filename="terminal"
+                    lang="bash"
+                    code={CURL_SNIPPET}
+                  />
+                </div>
+                <div>
+                  <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink">
+                    <Bot
+                      className="h-4 w-4 text-ink-muted"
+                      strokeWidth={1.75}
+                    />
+                    Claude Desktop or Cursor
+                  </div>
+                  <CodeWindow
+                    filename="mcp.json"
+                    lang="JSON"
+                    code={MCP_SNIPPET}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Section 6: Zero Lock-In */}
+            <section
+              id="discontinue"
+              className="scroll-mt-24 rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-6">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-line bg-notice-soft text-notice">
+                    <Unlock className="h-5 w-5" strokeWidth={1.75} />
+                  </div>
+                  <div className="max-w-[60ch]">
+                    <h2 className="font-display text-xl font-semibold text-ink">
+                      Returning to free public access
                     </h2>
-                    <p className="text-xs text-slate-500">
-                      For high-scale APIs that want zero proxy hop and offline signature
-                      verification.
+                    <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                      To remove Recoil at any time, delete the 4-line check from
+                      your route handler and redeploy. Your API immediately
+                      accepts public traffic again, and any settled USDC in{" "}
+                      <code className="font-mono text-xs text-ink">
+                        RecoilVault
+                      </code>{" "}
+                      remains withdrawable from your wallet.
                     </p>
                   </div>
                 </div>
-
-                <div className="mt-5">
-                  <CodeWindow
-                    filename="middleware/recoil-direct.ts"
-                    lang="TypeScript"
-                    code={DIRECT_SNIPPET}
-                  />
-                </div>
-              </MirrorCard>
-            </section>
-
-            {/* Section 5: Calling & Connecting AI Agents (MCP + curl) */}
-            <section id="calling-mcp" className="scroll-mt-24">
-              <MirrorCard className="p-7 sm:p-8">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                    <Bot className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h2 className="font-display text-2xl font-bold text-slate-900">
-                      Calling Paid Links &amp; Connecting AI Agents
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      Every published link works over standard HTTP (with x402 headers)
-                      and Streamable HTTP MCP.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-5 grid gap-5 lg:grid-cols-2">
-                  <div>
-                    <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                      <Terminal className="h-3.5 w-3.5 text-blue-600" />
-                      Call from Terminal / Backend
-                    </div>
-                    <CodeWindow
-                      filename="terminal"
-                      lang="bash"
-                      code={CURL_SNIPPET}
-                    />
-                  </div>
-                  <div>
-                    <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                      <Bot className="h-3.5 w-3.5 text-blue-600" />
-                      Connect Claude Desktop or Cursor (MCP)
-                    </div>
-                    <CodeWindow
-                      filename="mcp.json"
-                      lang="JSON"
-                      code={MCP_SNIPPET}
-                    />
-                  </div>
-                </div>
-              </MirrorCard>
-            </section>
-
-            {/* Section 6: Discontinuing / Going Free */}
-            <section id="discontinue" className="scroll-mt-24">
-              <MirrorCard className="p-7">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
-                      <Unlock className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h2 className="font-display text-xl font-bold text-slate-900">
-                        Zero Lock-In: Going Back to Free &amp; Public
-                      </h2>
-                      <p className="mt-1 max-w-2xl text-sm text-slate-600">
-                        Want to discontinue Recoil at any time? Simply{" "}
-                        <strong>delete the 4-line gate</strong> from your route handler
-                        and redeploy. Your API immediately becomes free and public again,
-                        and you can still <strong>Cash Out</strong> any remaining USDC
-                        earnings from your wallet anytime.
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    href="/create"
-                    className="btn-prism inline-flex shrink-0 items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-semibold"
-                  >
-                    Try It Now <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </MirrorCard>
+                <Link href="/create" className="btn-primary text-sm">
+                  Create a paid link
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                </Link>
+              </div>
             </section>
           </div>
         </div>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
