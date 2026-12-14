@@ -29,6 +29,7 @@ if (dbUrl) {
   try {
     const isLocalDb =
       dbUrl.includes("localhost") || dbUrl.includes("127.0.0.1");
+    // Supports hosted Postgres poolers (e.g. Supabase transaction pooler on port 6543) over TLS
     const pool = new Pool({
       connectionString: dbUrl,
       max: 5,
