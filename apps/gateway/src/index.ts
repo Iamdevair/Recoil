@@ -166,25 +166,34 @@ export function createApp(opts: AppOptions = {}) {
     store.upsertEndpoint(buildDemoEndpointRecord(gatewayOrigin));
   }
 
-  let seedPromise: Promise<void> | null = null;
-  if (opts.seedDemoEndpoint && !(store instanceof RecoilStore)) {
-    const ensureDemoSeeded = async () => {
-      if (!seedPromise) {
-        seedPromise = (async () => {
-          const existing = await store.getEndpoint("ngn-fx-rates");
-          if (!existing) {
-            await store.upsertEndpoint(buildDemoEndpointRecord(gatewayOrigin));
+  let initPromise: Promise<void> | null = null;
+  const needsAsyncInit =
+    store instanceof PostgresRecoilStore ||
+    (opts.seedDemoEndpoint && !(store instanceof RecoilStore));
+
+  if (needsAsyncInit) {
+    const ensureReady = async () => {
+      if (!initPromise) {
+        initPromise = (async () => {
+          if (store instanceof PostgresRecoilStore) {
+            await store.ensureSchema();
+          }
+          if (opts.seedDemoEndpoint) {
+            const existing = await store.getEndpoint("ngn-fx-rates");
+            if (!existing) {
+              await store.upsertEndpoint(buildDemoEndpointRecord(gatewayOrigin));
+            }
           }
         })().catch((err) => {
-          seedPromise = null;
+          initPromise = null;
           throw err;
         });
       }
-      await seedPromise;
+      await initPromise;
     };
 
     app.use("*", async (_c, next) => {
-      await ensureDemoSeeded();
+      await ensureReady();
       await next();
     });
   }

@@ -13,6 +13,7 @@ import {
 } from "@recoil/shared";
 import {
   PostgresRecoilStore,
+  RECOIL_POSTGRES_SCHEMA_STATEMENTS,
   type SqlQueryable,
 } from "./postgres-store.js";
 import { deriveEndpointId } from "./store.js";
@@ -20,7 +21,7 @@ import { X402Verifier } from "./x402-verifier.js";
 
 type Row = Record<string, unknown>;
 
-function createMockDb(): SqlQueryable {
+function createMockDb(executedSql?: string[]): SqlQueryable {
   const endpoints = new Map<string, Row>();
   const sessions = new Map<string, Row>();
   const receipts: Row[] = [];
@@ -33,6 +34,14 @@ function createMockDb(): SqlQueryable {
       values: unknown[] = []
     ): Promise<{ rows: T[]; rowCount: number }> {
       const sql = rawSql.replace(/\s+/g, " ").trim();
+      executedSql?.push(sql);
+
+      if (
+        sql.startsWith("CREATE TABLE IF NOT EXISTS") ||
+        sql.startsWith("CREATE INDEX IF NOT EXISTS")
+      ) {
+        return { rows: [], rowCount: 0 };
+      }
 
       if (sql.startsWith("INSERT INTO recoil_endpoints")) {
         const row: Row = {
@@ -248,6 +257,18 @@ function makeEndpoint(slug: string, overrides: Partial<EndpointRecord> = {}): En
 }
 
 describe("PostgresRecoilStore", () => {
+  it("runs schema DDL statements once and memoizes ensureSchema", async () => {
+    const executed: string[] = [];
+    const store = new PostgresRecoilStore(createMockDb(executed));
+
+    await store.ensureSchema();
+    await store.ensureSchema();
+
+    expect(executed).toHaveLength(RECOIL_POSTGRES_SCHEMA_STATEMENTS.length);
+    expect(executed.filter((q) => q.startsWith("CREATE TABLE IF NOT EXISTS"))).toHaveLength(5);
+    expect(executed.filter((q) => q.startsWith("CREATE INDEX IF NOT EXISTS"))).toHaveLength(4);
+  });
+
   it("persists and filters endpoints across creator and demo flags", async () => {
     const store = new PostgresRecoilStore(createMockDb());
 

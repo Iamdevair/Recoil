@@ -243,7 +243,7 @@ export default function DocsPage() {
                 <div className="font-semibold text-ink">Live sandbox</div>
                 <p className="mt-1 text-xs leading-relaxed text-ink-muted">
                   Test a locked API, $0.01 settlement, and instant refund
-                  against the local gateway.
+                  against the live Recoil gateway.
                 </p>
                 <Link
                   href="/try"

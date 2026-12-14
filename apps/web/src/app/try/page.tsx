@@ -285,7 +285,7 @@ export default function TryAndPayPage() {
       await refreshData();
     } catch {
       setNotice(
-        "Could not reach gateway. Confirm the local gateway is running."
+        "Could not reach the Recoil gateway. Try again in a moment."
       );
     } finally {
       setStepLabel(null);
@@ -417,11 +417,7 @@ export default function TryAndPayPage() {
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-8 sm:py-12">
         {!gatewayOnline && (
           <div className="mb-6 rounded-[var(--radius-md)] border border-line bg-notice-soft px-5 py-3.5 text-sm text-notice">
-            Local gateway is offline. Run{" "}
-            <code className="rounded-[var(--radius-sm)] bg-surface px-1.5 py-0.5 font-mono text-xs text-ink">
-              npm run dev:gateway
-            </code>{" "}
-            to call paid links live.
+            Recoil gateway is temporarily unavailable. Refresh in a moment to retry.
           </div>
         )}
 

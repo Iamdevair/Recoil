@@ -16,7 +16,7 @@ import {
 } from "@recoil/shared";
 
 export const GATEWAY_URL =
-  process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:4020";
+  process.env.NEXT_PUBLIC_GATEWAY_URL || "https://recoil-pay.netlify.app";
 
 export const CIRCLE_FAUCET_URL = "https://faucet.circle.com";
 

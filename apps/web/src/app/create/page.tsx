@@ -214,7 +214,7 @@ export default function CreateLinkPage() {
       if (data.humanSummary) setDiscoverSummary(data.humanSummary);
     } catch {
       setDiscoverSummary(
-        "Could not auto-detect. Confirm the local gateway is running."
+        "Could not auto-detect this endpoint. Check the URL or enter the method and sample input manually."
       );
     } finally {
       setDiscovering(false);
@@ -369,7 +369,7 @@ export default function CreateLinkPage() {
       setDirectTestResult({
         status: 0,
         label: "Origin unreachable",
-        detail: "Verify the local gateway is running.",
+        detail: "Could not reach the Recoil gateway. Try again in a moment.",
       });
     } finally {
       setTestingDirect(false);
@@ -428,7 +428,7 @@ export default function CreateLinkPage() {
       });
     } catch {
       setFeedback(
-        "Could not call link. Verify the local gateway is running."
+        "Could not reach the Recoil gateway. Try again in a moment."
       );
     } finally {
       setTestingRecoil(false);
@@ -476,11 +476,7 @@ export default function CreateLinkPage() {
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-8 sm:py-12">
         {!gatewayOnline && (
           <div className="mb-6 rounded-[var(--radius-md)] border border-line bg-notice-soft px-5 py-3.5 text-sm text-notice">
-            Local gateway is offline. Run{" "}
-            <code className="rounded-[var(--radius-sm)] bg-surface px-1.5 py-0.5 font-mono text-xs text-ink">
-              npm run dev:gateway
-            </code>{" "}
-            to verify origins and test live links.
+            Recoil gateway is temporarily unavailable. Refresh in a moment to retry.
           </div>
         )}
 

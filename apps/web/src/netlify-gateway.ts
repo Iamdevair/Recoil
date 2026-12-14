@@ -1,5 +1,5 @@
-import { getDatabase } from "@netlify/database";
 import type { Config, Context } from "@netlify/functions";
+import { Pool } from "pg";
 import {
   ArcVaultSettler,
   PostgresRecoilStore,
@@ -20,19 +20,26 @@ function getEnv(key: string): string | undefined {
   return fromNetlify ?? process.env[key];
 }
 
-// Instantiate the database client once at module scope (never per request).
+// Instantiate the database pool once at module scope (never per request).
 let storeInstance: IRecoilStore;
 let storageMode: "postgres" | "file" = "file";
 
-const dbUrl = getEnv("NETLIFY_DB_URL");
+const dbUrl = getEnv("DATABASE_URL") ?? getEnv("NETLIFY_DB_URL");
 if (dbUrl) {
   try {
-    const db = getDatabase();
-    storeInstance = new PostgresRecoilStore(db.pool);
+    const isLocalDb =
+      dbUrl.includes("localhost") || dbUrl.includes("127.0.0.1");
+    const pool = new Pool({
+      connectionString: dbUrl,
+      max: 5,
+      idleTimeoutMillis: 10_000,
+      ssl: isLocalDb ? undefined : { rejectUnauthorized: false },
+    });
+    storeInstance = new PostgresRecoilStore(pool);
     storageMode = "postgres";
   } catch (err) {
     console.warn(
-      "[recoil-gateway] Falling back to /tmp store after Netlify Database init error:",
+      "[recoil-gateway] Falling back to /tmp store after Postgres init error:",
       err instanceof Error ? err.message : String(err)
     );
     storeInstance = new RecoilStore({ persistPath: "/tmp/recoil-store.json" });
